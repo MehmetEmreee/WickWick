@@ -1,8 +1,12 @@
 // Giriş: hash yönlendirme, ana sayfa, yeni test ekranı.
 import { el, depo, api, hataMetni, secenekler } from './ortak.js';
 import { odaAc, odaKapat } from './oda.js';
+import { masaustuGirisAc } from './giris-masaustu.js';
 
 const kok = document.getElementById('uygulama');
+const masaustuMedya = matchMedia('(min-width: 1024px)');
+let ekranKapat = null;
+const taslak = { metin: '', dosyaAdi: '', dogrulandi: null, mod: null, soruSuresi: 30, toplamSure: 0, ad: '', kod: '' };
 
 function goster(...dugumler) {
   kok.replaceChildren(...dugumler.filter(Boolean));
@@ -11,13 +15,23 @@ function goster(...dugumler) {
 
 function yonlendir() {
   const parca = location.hash.replace(/^#\/?/, '').split('/');
+  ekranKapat?.();
+  ekranKapat = null;
   odaKapat();
   document.title = 'WickWick';
-  if (parca[0] === 'yeni') return yeniEkrani();
   if (parca[0] === 'oda' && /^\d{5}$/.test(parca[1] || '')) return odaAc(kok, parca[1]);
+  if (masaustuMedya.matches) {
+    ekranKapat = masaustuGirisAc(kok, taslak, { yapistirAcik: parca[0] === 'yeni' });
+    return;
+  }
+  if (parca[0] === 'yeni') return yeniEkrani();
   anaSayfa();
 }
 addEventListener('hashchange', yonlendir);
+masaustuMedya.addEventListener('change', () => {
+  const parca = location.hash.replace(/^#\/?/, '').split('/');
+  if (parca[0] !== 'oda') yonlendir();
+});
 
 // ---------------------------------------------------------------- Ana sayfa
 const MOD_ADI = { kahoot: 'Süreli yarış', serbest: 'Kendi hızında' };
@@ -26,7 +40,8 @@ const EVRE_ADI = { lobi: 'Lobide', soru: 'Sürüyor', acik: 'Sürüyor', cozum: 
 function anaSayfa() {
   const kodKutu = el('input', {
     type: 'text', inputMode: 'numeric', pattern: '[0-9]*', maxLength: 5, autocomplete: 'off',
-    placeholder: '5 haneli kod', 'aria-label': 'Oda kodu', enterKeyHint: 'go',
+    placeholder: '5 haneli kod', 'aria-label': 'Oda kodu', enterKeyHint: 'go', value: taslak.kod || '',
+    oninput() { taslak.kod = kodKutu.value; },
   });
   const hata = el('p', { class: 'hata', hidden: true });
   const form = el('form', {
@@ -35,6 +50,7 @@ function anaSayfa() {
       e.preventDefault();
       const kod = kodKutu.value.replace(/\D/g, '');
       if (kod.length !== 5) { hata.textContent = 'Kod 5 haneli olmalı.'; hata.hidden = false; return; }
+      taslak.kod = '';
       location.hash = `#/oda/${kod}`;
     },
   }, kodKutu, el('button', { class: 'dugme ana', text: 'Katıl' }));
@@ -94,13 +110,16 @@ const SORU_SURELERI = [20, 30, 45, 60, 90].map((s) => [s, `${s} sn`]);
 const TOPLAM_SURELER = [[0, 'Süresiz'], ...[10, 20, 30, 45].map((s) => [s, `${s} dk`])];
 
 function yeniEkrani() {
-  let mod = 'kahoot', soruSuresi = 30, toplamSure = 0;
+  let mod = taslak.mod || 'kahoot', soruSuresi = taslak.soruSuresi, toplamSure = taslak.toplamSure;
   let dogrulamaZaman = null, dogrulamaSira = 0;
 
   const alan = el('textarea', {
     class: 'json-alan', rows: 8, spellcheck: false, autocomplete: 'off', autocapitalize: 'off',
     placeholder: 'Soru setinin JSON metnini buraya yapıştır', 'aria-label': 'Soru seti (JSON)',
+    value: taslak.metin || '',
     oninput() {
+      taslak.metin = alan.value;
+      taslak.dogrulandi = null;
       clearTimeout(dogrulamaZaman);
       dogrulamaSira++;
       sonuc.replaceChildren();
@@ -117,7 +136,7 @@ function yeniEkrani() {
       const sira = ++dogrulamaSira;
       okuyucu.onload = () => {
         if (sira !== dogrulamaSira || !alan.isConnected) return;
-        alan.value = String(okuyucu.result); dosya.value = ''; dogrula();
+        alan.value = String(okuyucu.result); taslak.metin = alan.value; taslak.dosyaAdi = f.name || ''; taslak.dogrulandi = null; dosya.value = ''; dogrula();
       };
       okuyucu.onerror = () => { if (sira === dogrulamaSira && alan.isConnected) sonucYaz([el('p', { class: 'hata', text: 'Dosya okunamadı.' })]); };
       okuyucu.readAsText(f);
@@ -151,12 +170,15 @@ function yeniEkrani() {
   const sureKutu = el('div');
   const sureCiz = () => sureKutu.replaceChildren(mod === 'kahoot'
     ? el('fieldset', {}, el('legend', { text: 'Soru başına süre' }),
-      secenekler('soruSuresi', SORU_SURELERI, soruSuresi, (v) => { soruSuresi = v; }))
+      secenekler('soruSuresi', SORU_SURELERI, soruSuresi, (v) => { soruSuresi = v; taslak.soruSuresi = v; }))
     : el('fieldset', {}, el('legend', { text: 'Toplam süre' }),
-      secenekler('toplamSure', TOPLAM_SURELER, toplamSure, (v) => { toplamSure = v; })));
+      secenekler('toplamSure', TOPLAM_SURELER, toplamSure, (v) => { toplamSure = v; taslak.toplamSure = v; })));
   sureCiz();
 
-  const ad = el('input', { type: 'text', maxLength: 20, value: depo.sonAd(), autocomplete: 'nickname', autocapitalize: 'words', placeholder: 'Adın', enterKeyHint: 'done' });
+  const ad = el('input', {
+    type: 'text', maxLength: 20, value: taslak.ad || depo.sonAd(), autocomplete: 'nickname', autocapitalize: 'words', placeholder: 'Adın', enterKeyHint: 'done',
+    oninput() { taslak.ad = ad.value; },
+  });
   const kurHata = el('div', { 'aria-live': 'polite' });
   const kur = el('button', {
     type: 'button', class: 'dugme ana buyuk', text: 'Odayı kur',
@@ -170,6 +192,7 @@ function yeniEkrani() {
       kur.disabled = false;
       if (r.ok && r.veri.kod) {
         depo.kaydet({ kod: r.veri.kod, oyuncuId: r.veri.oyuncuId, anahtar: r.veri.anahtar, ad: adi });
+        taslak.metin = ''; taslak.dosyaAdi = ''; taslak.dogrulandi = null;
         location.hash = `#/oda/${r.veri.kod}`;
         return;
       }
@@ -189,11 +212,12 @@ function yeniEkrani() {
       dosya, sonuc),
     el('section', { class: 'kart' },
       el('fieldset', {}, el('legend', { text: 'Mod' }),
-        secenekler('mod', [['kahoot', 'Süreli yarış'], ['serbest', 'Kendi hızında']], mod, (v) => { mod = v; sureCiz(); })),
+        secenekler('mod', [['kahoot', 'Süreli yarış'], ['serbest', 'Kendi hızında']], mod, (v) => { mod = v; taslak.mod = v; sureCiz(); })),
       sureKutu,
       el('label', { class: 'alan' }, el('span', { text: 'Adın' }), ad)),
     kur, kurHata,
   );
+  if (alan.value.trim()) dogrula();
 }
 
 yonlendir();

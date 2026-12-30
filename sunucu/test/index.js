@@ -6,3 +6,5 @@ import './sohbet.test.js';
 import './aciklama.test.js';
 import './guvenlik.test.js';
 import './masaustu.test.js';
+import './klavye.test.js';
+import './giris-masaustu.test.js';
