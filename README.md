@@ -22,7 +22,7 @@
 - **Cevaptan öğrenme.** Her şık için açıklama, güven seviyesi, kısa gerekçe, yanlışlar ve zayıf konular.
 - **Asistan desteği.** MCP bağlantılı bir asistan testi hazırlayabilir, sonuçları okuyabilir ve soruya özel sohbette sorularını yanıtlayabilir.
 - **Formül, kod, görsel.** KaTeX, C/C++ ağırlıklı kod renklendirme ve soru görselleri.
-- **Telefon ve bilgisayar.** 1024 px ve üstünde klavyeyle kullanılan masaüstü düzeni; açık ve koyu tema.
+- **Telefon ve bilgisayar.** 1024 px ve üstünde klavyeyle kullanılan masaüstü düzeni; açık ve koyu tema. Uzun kodlu ya da uzun metinli soruda sayfa kaymaz: şıklar, açıklama ve sohbet yan sütuna geçer.
 
 ## Ekranlar
 

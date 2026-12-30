@@ -261,8 +261,16 @@ Ekranlar:
 - **Giriş** (ana sayfa ve yeni test tek ekranda): devam eden test kartı (`ilerleme.konum` ile "N. soru / M soru"), JSON dosyasını
   sürükleyip bırakma, seçme ya da yapıştırma, doğrulama sonrası onay kartı (mod, süre, ad), "Son testler", "Yanlışlarım"
   (yanlışı olan son bitmiş test) ve koda katılma. "Başla" `hemenBasla: true` ile lobiyi atlar; "Arkadaş çağır" lobili oda kurar.
-- **Oda** (serbest çözüm, yarış sorusu ve açılışı): solda soru gezgini ve doğru/yanlış/boş/kalan sayıları (boş bırakılan, yanlıştan ayrı ve nötr),
-  ortada soru ve şıklar, sağda güven ve gerekçe; cevap açılınca aynı yerde açıklama ve asistanlı odada kalıcı sohbet. Yarışta gezgin tıklanamaz.
+- **Oda** (serbest çözüm, yarış sorusu ve açılışı): solda soru gezgini, ortada soru ve şıklar, sağda güven ve gerekçe; cevap açılınca aynı
+  yerde açıklama ve asistanlı odada kalıcı sohbet.
+- **Gezgin**: kıvrılan durak rotası; bulunulan soru fare kulaklı. Üstte ilerleme çubuğu ve tamamlandı/kaldı, altta doğru/yanlış/boş/işaretli
+  sayımı. Durum renk dışında da okunur (✓, ×, kesik çizgi, nokta; okunmamış sohbet yanıtı sağ üstte baklava). Çok soruda kendi içinde kayar.
+  Yarışta tıklanamaz.
+- **Uzun soru**: şıklar altta düzende kart görünür alana sığmıyorsa soru uzundur. Karar pencere ve içerik ölçüsünden verilir, cevap açılınca
+  değişmez. Sayfa kaymaz: kod kutuya sığacak boya iner (en az 12,5 px), sığmazsa yalnız kod kayar. Cevaptan önce şıklar sağda "Şıklar"
+  kartında (düğmeler kartın içinde); cevap açılınca kod yerinde kalır, sağda sonuç, küçük şıklar (hepsi tek satıra sığıyorsa iki sütun),
+  açıklama, altında sohbet ve "Sohbeti büyüt". Uzun şıklarda sağ sütun genişler; sığmayan kart kendi içinde kayar, düğmeler hep görünür.
+  Yarışın uzun açılışında puan tablosu gezginin altındadır. Yazı küçültülmez (gövde ve şık en az 15 px). Kısa soruda düzen yukarıdaki gibidir.
   Üst çubukta set adı, kalan süre ya da `testBaslangic`ten beri geçen süre (alan yoksa gizli) ve serbest modda iki adımlı "Testi bitir".
   Lobi, bekleme ve katılma ortalıdır.
 - **Sonuç**: yukarıda 8. maddede; sohbet sağdan açılan çekmecedir.

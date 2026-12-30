@@ -8,3 +8,4 @@ import './guvenlik.test.js';
 import './masaustu.test.js';
 import './klavye.test.js';
 import './giris-masaustu.test.js';
+import './duzen.test.js';

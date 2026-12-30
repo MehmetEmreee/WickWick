@@ -3,13 +3,15 @@ import { el, depo, api, hataMetni, matDugum, sohbetMetni, gorselKutusu, kopyaDug
 import { sonucMetni } from './sonucMetni.js';
 import { kisayollar } from './klavye.js';
 import { sonucEkraniSec } from './sonuc-masaustu.js';
+import { uzunMu, ikiSutun, genisSik, durakDurumu, rotaSutunu, durakYeri, satirBoyu, rotaYolu, EN_KUCUK_KOD } from './duzen.js';
 
 const GUVEN = { 1: 'Tahmin', 2: 'Kısmen', 3: 'Eminim' };
 
 let o = null; // etkin oda oturumu
 
 const masaustu = matchMedia('(min-width: 1024px)');
-const SONUC_ADI = { dogru: 'doğru', yanlis: 'yanlış', bos: 'boş' };
+const DURAK_ADI = { dogru: 'doğru', yanlis: 'yanlış', bos: 'boş', isaretli: 'işaretli', cevapli: 'cevaplandı' };
+const DURAK_IMI = { dogru: '✓', yanlis: '×', isaretli: '•', cevapli: '✓' };
 // Genişlik sınırı geçilince ekran yeniden kurulmaz, aynı düğümler yeniden yerleştirilir.
 masaustu.addEventListener('change', () => {
   if (!o?.ekran?.yerlestir) return;
@@ -157,7 +159,7 @@ function seritSifirla() {
 function seritKur(baslik, ...sag) {
   if (!masaustu.matches) return seritSifirla();
   o.geri.replaceChildren(el('img', { src: '/logo.svg', alt: '' }), 'WickWick');
-  o.serit.replaceChildren(o.geri, el('strong', { class: 'md-set', text: baslik }), o.baglanti, ...sag.filter(Boolean));
+  o.serit.replaceChildren(o.geri, el('strong', { class: 'md-set', text: baslik, title: baslik }), o.baglanti, ...sag.filter(Boolean));
 }
 
 // [tuşlar, açıklama] listesinden ipucu satırı.
@@ -190,11 +192,56 @@ function sikTuslari(dugmeler) {
 }
 const sikIpucu = (n) => [[`A–${HARF[n - 1]}`, `1–${n}`], 'Seç'];
 
-function gezginBasi(sira, n) {
-  return el('div', { class: 'md-gezgin-bas' }, el('h2', { text: 'Sorular' }), el('b', { text: `${sira + 1} / ${n}` }));
+// Gezgin başlığı: sıra, ilerleme çubuğu ve tamamlanan/kalan.
+function gezginBasi(sira, n, biten) {
+  return [
+    el('div', { class: 'md-gezgin-bas' }, el('h2', { text: 'Sorular' }), el('b', {}, String(sira + 1), el('span', { text: ` / ${n}` }))),
+    el('div', { class: 'md-ilerleme', 'aria-hidden': 'true' }, el('div', { style: `width:${n ? 100 * biten / n : 0}%` })),
+    el('p', { class: 'md-kalan' }, el('span', { text: `${biten} tamamlandı` }), el('span', { text: `${n - biten} kaldı` })),
+  ];
 }
 function sayimListesi(satirlar) {
-  return satirlar.map(([sinif, yazi, sayi]) => el('li', { class: sinif }, el('span', { text: yazi }), el('b', { text: String(sayi) })));
+  return satirlar.map(([sinif, yazi, sayi]) => el('li', { class: sinif },
+    el('i', { 'aria-hidden': 'true', text: DURAK_IMI[sinif] || '' }), el('span', { text: yazi }), el('b', { text: String(sayi) })));
+}
+function durakCiz(b, j, durum, simdiki) {
+  b.className = `nokta${simdiki ? ' simdiki' : ''}${durum ? ` nokta-${durum}` : ''}`;
+  b.replaceChildren(String(j + 1), ...(DURAK_IMI[durum] ? [el('i', { 'aria-hidden': 'true', text: DURAK_IMI[durum] })] : []));
+  b.dataset.etiket = b.title = `${j + 1}. soru${durum ? `, ${DURAK_ADI[durum]}` : ''}`;
+  b.setAttribute('aria-label', b.dataset.etiket);
+  if (simdiki) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+}
+// Numaraları kıvrılan bir rotaya dizer. `alan` rotanın kullanabileceği yükseklik.
+function rotaDiz(nav, alan) {
+  const duraklar = [...nav.querySelectorAll('.nokta')];
+  const sutun = rotaSutunu(duraklar.length), boy = satirBoyu(duraklar.length, sutun, alan - 12);
+  nav.classList.add('md-rota');
+  nav.style.cssText = `--sutun:${sutun};--satir-boyu:${boy}px;max-height:${Math.max(alan, 80)}px`;
+  duraklar.forEach((b, j) => {
+    const y = durakYeri(j, sutun);
+    b.style.gridArea = `${y.satir + 1} / ${y.sutun + 1}`;
+  });
+  let cizgi = nav.querySelector('svg');
+  if (!cizgi) {
+    cizgi = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    cizgi.setAttribute('aria-hidden', 'true');
+    cizgi.append(document.createElementNS(cizgi.namespaceURI, 'path'));
+    nav.prepend(cizgi);
+  }
+  cizgi.style.height = '0';
+  const merkez = duraklar.map((b) => [b.offsetLeft + b.offsetWidth / 2, b.offsetTop + b.offsetHeight / 2]);
+  cizgi.style.height = `${nav.scrollHeight}px`;
+  cizgi.firstChild.setAttribute('d', rotaYolu(merkez, sutun, Math.min(boy * .6, nav.clientWidth / sutun * .55)));
+}
+function rotaSok(nav) {
+  nav.classList.remove('md-rota');
+  nav.style.cssText = '';
+  nav.querySelector('svg')?.remove();
+  for (const b of nav.querySelectorAll('.nokta')) { b.style.gridArea = ''; b.removeAttribute('title'); }
+}
+// Uzun düzende rota kalan yüksekliği, kısa düzende pencereden artanı kullanır.
+function rotaAlani(kap) {
+  return kap.closest('.md-uzun') ? kap.clientHeight : Math.max(200, innerHeight - 430);
 }
 // Gezginde bulunulan numara görünür kalsın (yalnız gezgin kayar, sayfa kaymaz).
 function gezgineKaydir(kutu) {
@@ -206,27 +253,87 @@ function gezgineKaydir(kutu) {
 }
 // Süreli yarışta gezgin yalnız bilgi verir; soruya tıklanamaz.
 function yarisGezgini(d) {
-  let dogru = 0, yanlis = 0, bos = 0;
+  const sayi = { dogru: 0, yanlis: 0, bos: 0 };
   const dugmeler = Array.from({ length: d.set.soruSayisi }, (_, j) => {
     const s = d.sorular.find((x) => x.sira === j);
-    const sonuc = !(s?.acik && s.dogru) ? '' : !s.benim?.sik ? 'bos' : s.benim.sik === s.dogru ? 'dogru' : 'yanlis';
-    if (sonuc === 'dogru') dogru++; else if (sonuc === 'yanlis') yanlis++; else if (sonuc) bos++;
-    return el('button', {
-      type: 'button', disabled: true, text: String(j + 1),
-      class: `nokta${j === d.sira ? ' simdiki' : ''}${sonuc ? ` nokta-${sonuc}` : ''}`,
-      'aria-label': `${j + 1}. soru${sonuc ? `, ${SONUC_ADI[sonuc]}` : ''}`,
-    });
+    const durum = s ? durakDurumu(!!s.acik, s.dogru, s.benim?.sik) : '';
+    if (durum in sayi) sayi[durum]++;
+    const b = el('button', { type: 'button', disabled: true });
+    durakCiz(b, j, durum, j === d.sira);
+    return b;
   });
   const gecen = d.sorular.filter((s) => s.acik).length;
-  return [
-    gezginBasi(d.sira, d.set.soruSayisi),
-    el('nav', { class: 'noktalar', 'aria-label': 'Sorular' }, dugmeler),
-    el('ul', { class: 'md-sayim' }, sayimListesi([
-      ...(d.puanli ? [['dogru', 'Doğru', dogru], ['yanlis', 'Yanlış', yanlis], ['bos', 'Boş', bos]] : []),
-      ['', 'Kalan', d.set.soruSayisi - gecen],
-    ])),
-  ];
+  const nav = el('nav', { class: 'noktalar', 'aria-label': 'Sorular' }, dugmeler);
+  const kap = el('div', { class: 'md-rota-kap' }, nav);
+  return {
+    kap, nav,
+    dugumler: [
+      ...gezginBasi(d.sira, d.set.soruSayisi, gecen), kap,
+      d.puanli && el('ul', { class: 'md-sayim' }, sayimListesi([['dogru', 'Doğru', sayi.dogru], ['yanlis', 'Yanlış', sayi.yanlis], ['bos', 'Boş', sayi.bos]])),
+    ].filter(Boolean),
+  };
 }
+
+// ---------------------------------------------------------------- Uzun/kısa düzen
+// Soru, şıklar altta ve cevap kapalı haliyle görünmeyen bir kopyada ölçülür. Ölçü yalnız pencereye ve içeriğe
+// bağlıdır: cevap açılınca ya da düzen değişince karar değişmez. `degisti` pencere, yazı tipi, formül ve görsel sonrası çağrılır.
+function duzenOlcer(degisti) {
+  const kart = el('article', { class: 'md-kart' });
+  const duzen = el('div', { class: 'md-duzen' }, el('div'), kart, el('div'));
+  const dugum = el('div', { class: 'md-olcu', 'aria-hidden': 'true' }, duzen);
+  dugum.inert = true;
+  let kare = 0;
+  const haber = () => { cancelAnimationFrame(kare); kare = requestAnimationFrame(degisti); };
+  const gozlem = new ResizeObserver(haber);
+  gozlem.observe(kart);
+  addEventListener('resize', haber);
+  document.fonts?.addEventListener('loadingdone', haber);
+  return {
+    dugum,
+    kur(s) {
+      kart.replaceChildren(...soruBasi(s),
+        el('div', { class: 'siklar' }, s.siklar.map((m, j) => el('div', { class: 'sik' }, el('span', { class: 'rozet', text: HARF[j] }), matDugum('span', 'sik-metin', m)))),
+        el('div', { class: 'alt-eylemler' }, el('span', { class: 'dugme', text: 'Sonraki' })));
+    },
+    uzun: () => uzunMu(kart.offsetHeight, innerHeight, parseFloat(getComputedStyle(duzen).marginTop) || 0),
+    kapat() {
+      cancelAnimationFrame(kare); gozlem.disconnect();
+      removeEventListener('resize', haber);
+      document.fonts?.removeEventListener('loadingdone', haber);
+    },
+  };
+}
+// Kod kutuya sığana dek küçülür (en az 12,5 px); yine sığmazsa yalnız kod kendi içinde kayar.
+function koduSigdir(alan) {
+  const kodlar = [...alan.querySelectorAll('.kod-blok')];
+  if (!kodlar.length) return;
+  for (const k of kodlar) k.style.fontSize = '';
+  if (!alan.closest('.md-uzun')) return;
+  let boy = parseFloat(getComputedStyle(kodlar[0]).fontSize);
+  while (boy > EN_KUCUK_KOD && (alan.scrollHeight > alan.clientHeight + 1 || kodlar.some((k) => k.scrollHeight > k.clientHeight + 1))) {
+    boy = Math.max(EN_KUCUK_KOD, boy - .5);
+    for (const k of kodlar) k.style.fontSize = `${boy}px`;
+  }
+}
+// Düğümler yer değiştirirken klavye odağı kaybolmasın.
+function odagiKoru(kok, is) {
+  const odak = document.activeElement;
+  is();
+  if (odak !== document.activeElement && kok.contains(odak)) odak.focus({ preventScroll: true });
+}
+// Metin yanındaki etiket yüzünden sarıyorsa etiket alta geçer; iki sütun yalnız her şık tek satıra sığıyorsa kalır.
+function sikDuzelt(kok) {
+  const sarar = (m) => !!m && (m.offsetHeight > parseFloat(getComputedStyle(m).lineHeight) * 1.6 || m.scrollWidth > m.clientWidth + 1);
+  const metin = (b) => b.querySelector('.sik-metin, .ss-metin');
+  for (const b of kok.querySelectorAll('.etiket-altta')) b.classList.remove('etiket-altta');
+  for (const liste of kok.querySelectorAll('.ikili')) {
+    if ([...liste.children].some((b) => sarar(metin(b)))) liste.classList.remove('ikili');
+  }
+  for (const b of kok.querySelectorAll('.sik, .sik-sonuc')) {
+    if (b.querySelector('.sik-isaret, .ss-isaret') && sarar(metin(b))) b.classList.add('etiket-altta');
+  }
+}
+const sikKarti = (siklarKutu, altEylemler) => el('section', { class: 'md-kutu md-sik-karti' }, el('h2', { text: 'Şıklar' }), siklarKutu, altEylemler);
 
 // `testBaslangic`ten beri geçen süre; alan yoksa (eski oda) gizli kalır.
 function gecenOlustur() {
@@ -322,7 +429,11 @@ function soruBasi(s, cevapAcik = false) {
 function cevapSecici(s, sec, kapali, degisti) {
   const siklar = s.siklar.map((m, j) => el('button', {
     type: 'button', class: `sik renk-${HARF[j]}`,
-    onclick() { if (kapali()) return; sec.sik = sec.sik === HARF[j] ? null : HARF[j]; ciz(); degisti('sik'); },
+    onclick() {
+      if (kapali()) return;
+      sec.sik = sec.sik === HARF[j] ? null : HARF[j]; ciz(); degisti('sik');
+      if (this.closest('.md-uzun')) this.scrollIntoView({ block: 'nearest' });
+    },
   }, el('span', { class: 'rozet', text: HARF[j] }), matDugum('span', 'sik-metin', m)));
   const guvenler = [1, 2, 3].map((g) => el('button', {
     type: 'button', class: 'guven',
@@ -624,8 +735,42 @@ function kahootSoru(d) {
   const basi = soruBasi(s);
   const altEylemler = el('div', { class: 'alt-eylemler iki-dugme' }, kilitle, bosBirak);
   const ipucu = el('p', { class: 'md-ipucu' });
-  let birak = null;
-  function ayril() { birak?.(); birak = null; }
+  let birak = null, olcer = null, uzun = false, gezgin = null, gozlem = null;
+  const duzen = el('div', { class: 'md-duzen' });
+  function ayril() {
+    birak?.(); birak = null;
+    olcer?.kapat(); olcer = null;
+    gozlem?.disconnect(); gozlem = null;
+  }
+  // Aynı düğümler uzun/kısa düzene göre yerleşir.
+  function diz() {
+    const kart = el('article', { class: 'md-kart' }, el('div', { class: 'soru-alani' }, basi));
+    const yanKutu = el('section', { class: 'md-kutu' }, secici.yan());
+    duzen.classList.toggle('md-uzun', uzun);
+    duzen.classList.toggle('md-genis-sik', uzun && genisSik(s.siklar));
+    duzen.classList.toggle('md-kodlu', !!basi.some((x) => x.querySelector('.kod-blok')));
+    if (uzun) duzen.replaceChildren(el('aside', { class: 'md-gezgin' }, gezgin.dugumler, durumlar.ul), kart,
+      el('div', { class: 'md-yan' }, yanKutu, sikKarti(secici.siklarKutu, altEylemler), bilgi, hata.p));
+    else {
+      kart.append(secici.siklarKutu, altEylemler);
+      duzen.replaceChildren(el('aside', { class: 'md-gezgin' }, gezgin.dugumler, durumlar.ul), kart,
+        el('div', { class: 'md-yan' }, yanKutu, bilgi, hata.p));
+    }
+    yenidenOlc();
+  }
+  function yenidenOlc() {
+    if (!olcer) return;
+    sikDuzelt(duzen);
+    koduSigdir(duzen.querySelector('.soru-alani'));
+    rotaDiz(gezgin.nav, rotaAlani(gezgin.kap));
+    gezgineKaydir(gezgin.nav);
+  }
+  function olc() {
+    const yeni = olcer.uzun();
+    if (yeni === uzun) return yenidenOlc();
+    uzun = yeni;
+    odagiKoru(dugum, diz);
+  }
   function yerlestir() {
     ayril();
     secici.topla();
@@ -641,12 +786,15 @@ function kahootSoru(d) {
     }
     seritKur(d.set.baslik, el('div', { class: 'md-saat' }, sayac.yazi, sayac.iz));
     kilitle.setAttribute('data-enter', '');
-    dugum.replaceChildren(
-      el('div', { class: 'md-duzen' },
-        el('aside', { class: 'md-gezgin' }, yarisGezgini(d), durumlar.ul),
-        el('article', { class: 'md-kart' }, ...basi, secici.siklarKutu, altEylemler),
-        el('div', { class: 'md-yan' }, el('section', { class: 'md-kutu' }, secici.yan()), bilgi, hata.p)),
-      ipucu);
+    olcer = duzenOlcer(olc);
+    gezgin = yarisGezgini(d);
+    dugum.replaceChildren(duzen, ipucu, olcer.dugum);
+    olcer.kur(s);
+    uzun = olcer.uzun();
+    diz();
+    gozlem = new ResizeObserver(() => requestAnimationFrame(yenidenOlc));
+    gozlem.observe(duzen);
+    dugum.addEventListener('load', yenidenOlc, true);
     const odak = odakDinle(ipucuCiz);
     const tuslar = kisayollar({ ...sikTuslari(() => secici.siklar), Enter: () => kilitleBas(false) });
     birak = () => { odak(); tuslar(); };
@@ -692,8 +840,47 @@ function kahootAcik(d) {
   const ipucu = el('p', { class: 'md-ipucu' });
   const sohbetYuva = el('div', { class: 'md-sohbet' });
   const puanlar = d.puanli && el('section', {}, el('h2', { text: 'Puan tablosu' }), tablo);
-  let birak = null;
-  function ayril() { birak?.(); birak = null; }
+  let birak = null, olcer = null, uzun = false, gezgin = null, gozlem = null, parcalar = null;
+  const duzen = el('div', { class: 'md-duzen' });
+  const sonucUyar = () => {
+    if (!olcer) return;
+    sikDuzelt(duzen);
+    koduSigdir(duzen.querySelector('.soru-alani'));
+    rotaDiz(gezgin.nav, rotaAlani(gezgin.kap));
+    gezgineKaydir(gezgin.nav);
+  };
+  function diz() {
+    const { soru, sonuc, aciklama, altEylemler } = parcalar;
+    const sol = el('aside', { class: 'md-gezgin' }, gezgin.dugumler);
+    const kart = el('article', { class: 'md-kart' }, el('div', { class: 'soru-alani' }, soru));
+    const puan = puanlar && el('section', { class: 'md-kutu md-puan' }, puanlar);
+    duzen.classList.toggle('md-uzun', uzun);
+    duzen.classList.toggle('md-genis-sik', uzun && genisSik(s.siklar));
+    duzen.classList.toggle('md-kodlu', !!soru.some((x) => x.querySelector('.kod-blok')));
+    if (uzun) {
+      // Puan tablosu boş kalan gezgin sütununa geçer; sağ sütun sonuca ve sohbete kalır.
+      if (puan) sol.append(puan);
+      duzen.replaceChildren(sol, kart, el('div', { class: 'md-yan' },
+        ...[el('section', { class: 'md-kutu md-sonuc' }, sonuc, aciklama), sohbetYuva, hata.p, altEylemler].filter(Boolean)));
+    } else {
+      kart.firstChild.append(...sonuc.filter((x) => !x.classList.contains('kontrol-yazi')));
+      kart.append(altEylemler);
+      duzen.replaceChildren(sol, kart, el('div', { class: 'md-yan' },
+        ...[aciklama && el('section', { class: 'md-kutu' }, aciklama), sohbetYuva, puan, hata.p].filter(Boolean)));
+    }
+    sonucUyar();
+  }
+  function olc() {
+    const yeni = olcer.uzun();
+    if (yeni === uzun) return sonucUyar();
+    uzun = yeni;
+    odagiKoru(dugum, diz);
+  }
+  function ayril() {
+    birak?.(); birak = null;
+    olcer?.kapat(); olcer = null;
+    gozlem?.disconnect(); gozlem = null;
+  }
   function ipucuCiz() {
     if (!birak) return;
     ipucuYaz(ipucu, odakIpucu() ?? [
@@ -718,14 +905,26 @@ function kahootAcik(d) {
     blok.querySelector('.sohbet-giris')?.remove();
     sonraki.setAttribute('data-enter', '');
     altEylemler.prepend(bekle);
-    dugum.replaceChildren(
-      el('div', { class: 'md-duzen' },
-        el('aside', { class: 'md-gezgin' }, yarisGezgini(o.durum)),
-        el('article', { class: 'md-kart' }, blok, altEylemler),
-        el('div', { class: 'md-yan' },
-          ...[aciklama && el('section', { class: 'md-kutu' }, aciklama), sohbetYuva,
-            puanlar && el('section', { class: 'md-kutu' }, puanlar), hata.p].filter(Boolean))),
-      ipucu);
+    aciklama?.remove();
+    const soru = [...blok.querySelectorAll(':scope > :is(.soru-ust, .soru-metin, .gorsel)')];
+    const liste = blok.querySelector('.sik-sonuclar');
+    liste.classList.toggle('ikili', o.durum.oyuncular.length < 2 && ikiSutun(s.siklar, s.sik_aciklamalari));
+    const benim = s.cevaplar?.find((c) => c.oyuncuId === d.ben.id)?.sik;
+    const durum = durakDurumu(true, s.dogru, benim);
+    const yazi = el('p', {
+      class: `kontrol-yazi${durum === 'dogru' ? ' basari' : durum === 'yanlis' ? ' hata' : ''}`,
+      text: !s.dogru ? 'Cevaplar açıldı' : durum === 'dogru' ? 'Doğru ✓' : `${durum === 'bos' ? 'Boş bıraktın' : 'Yanlış ✗'} · doğru cevap: ${s.dogru}`,
+    });
+    parcalar = { soru, sonuc: [yazi, ...[...blok.children].filter((x) => !soru.includes(x))], aciklama, altEylemler };
+    olcer = duzenOlcer(olc);
+    gezgin = yarisGezgini(o.durum);
+    dugum.replaceChildren(duzen, ipucu, olcer.dugum);
+    olcer.kur(s);
+    uzun = olcer.uzun();
+    diz();
+    gozlem = new ResizeObserver(() => requestAnimationFrame(sonucUyar));
+    gozlem.observe(duzen);
+    dugum.addEventListener('load', sonucUyar, true);
     if (o.durum.asistanVar) sohbetAc(s.id, null, sohbetYuva);
     const odak = odakDinle(ipucuCiz);
     const tuslar = kisayollar({
@@ -795,7 +994,16 @@ function serbestCozum(d) {
   const gecen = gecenOlustur();
   const saat = el('div', { class: 'md-saat' });
   const gezginBas = el('div');
+  const rotaKap = el('div', { class: 'md-rota-kap' });
   const sayim = el('ul', { class: 'md-sayim' });
+  const duzen = el('div', { class: 'md-duzen' });
+  const kart = el('article', { class: 'md-kart' });
+  const yan = el('div', { class: 'md-yan' });
+  const buyutD = el('button', {
+    type: 'button', class: 'metin-dugme md-buyut',
+    onclick() { duzen.classList.toggle('md-buyuk-sohbet'); buyutCiz(); },
+  });
+  let olcer = null, olculen = null, uzun = false, gozlem = null, sonucDugumleri = null;
   const yanKutu = el('section', { class: 'md-kutu' });
   const sohbetYuva = el('div', { class: 'md-sohbet' });
   const ipucu = el('p', { class: 'md-ipucu' });
@@ -863,27 +1071,87 @@ function serbestCozum(d) {
     else soruAlani.replaceChildren(...soruBasi(s, !!k), secici.dugum, ...sonuc);
     ciz();
   }
-  // Orta sütuna soru ve şıklar; yan sütuna güven/gerekçe ya da açıklama ve sohbet.
+  // Kısa soruda şıklar ortada; uzun soruda sağ sütunda. Sağ sütun güven/gerekçe ya da sonuç ve sohbet.
   function masaustuSoru(s, c, k, sonuc) {
-    soruAlani.replaceChildren(...soruBasi(s, !!k), secici.siklarKutu);
+    const kod = olculen === s.id ? soruAlani.querySelector('.kod-blok')?.scrollTop ?? 0 : 0;
+    soruAlani.replaceChildren(...soruBasi(s, !!k));
+    if (olculen !== s.id) {
+      olculen = s.id;
+      duzen.classList.remove('md-buyuk-sohbet');
+      olcer.kur(s);
+    }
+    uzun = olcer.uzun();
+    sonucDugumleri = null;
     if (k) {
       const benim = [c.guven && `Güvenin: ${GUVEN[c.guven]}`, c.neden && `Gerekçen: ${c.neden}`].filter(Boolean).join(' · ');
       if (!c.sik) {
         sonuc[0].textContent = k.dogru ? `Boş bıraktın · doğru cevap: ${k.dogru}` : sonuc[0].textContent;
       }
-      yanKutu.replaceChildren(...sonuc.filter((x) => !x.classList.contains('sohbet-giris')),
-        ...(benim ? [el('p', { class: 'not', text: benim })] : []));
-    } else yanKutu.replaceChildren(...secici.yan());
-    altEylemler.replaceChildren(onceki, sonrakiD, ...(k ? (i === n - 1 ? [bitirD] : []) : [kontrolD]));
+      sonucDugumleri = [...sonuc.filter((x) => !x.classList.contains('sohbet-giris')),
+        ...(benim ? [el('p', { class: 'not md-benim', text: benim })] : [])];
+      secici.siklarKutu.classList.toggle('ikili', ikiSutun(s.siklar, k.sik_aciklamalari));
+    }
     const istenenId = k && d.asistanVar ? s.id : null;
     if (istenenId !== sohbetId || (istenenId && !sohbetYuva.firstChild)) {
       if (sohbetYuva.firstChild) o.sohbet?.kapat();
       sohbetId = istenenId;
       if (istenenId) sohbetAc(istenenId, null, sohbetYuva);
     }
+    diz();
+    const blok = soruAlani.querySelector('.kod-blok');
+    if (blok) blok.scrollTop = kod;
+  }
+  function diz() {
+    const k = kilitliler.has(sorular[i].id);
+    const eylem = k ? (i === n - 1 ? [bitirD] : [sonrakiD]) : [kontrolD, sonrakiD];
+    altEylemler.replaceChildren(onceki, ...eylem.filter(Boolean));
+    duzen.classList.toggle('md-uzun', uzun);
+    duzen.classList.toggle('md-genis-sik', uzun && genisSik(sorular[i].siklar));
+    duzen.classList.toggle('md-kodlu', !!soruAlani.querySelector('.kod-blok'));
+    if (!uzun) duzen.classList.remove('md-buyuk-sohbet');
+    if (k) yanKutu.replaceChildren(...sonucDugumleri.slice(0, 1), ...(uzun ? [secici.siklarKutu] : []), ...sonucDugumleri.slice(1));
+    else yanKutu.replaceChildren(...secici.yan());
+    yanKutu.classList.toggle('md-sonuc', k);
+    sohbetYuva.querySelector('.md-buyut')?.remove();
+    if (uzun) {
+      kart.replaceChildren(soruAlani);
+      if (k) {
+        yan.replaceChildren(yanKutu, sohbetYuva, bilgi, hata.p, altEylemler);
+        if (yanKutu.querySelector('.aciklama, .sik-aciklama')) sohbetYuva.querySelector('.sohbet-baslik')?.append(buyutD);
+        buyutCiz();
+      } else yan.replaceChildren(yanKutu, sikKarti(secici.siklarKutu, altEylemler), bilgi, hata.p);
+    } else {
+      soruAlani.append(secici.siklarKutu);
+      kart.replaceChildren(soruAlani, bilgi, hata.p, altEylemler);
+      yan.replaceChildren(yanKutu, sohbetYuva);
+    }
+    yenidenOlc();
+  }
+  function buyutCiz() {
+    const buyuk = duzen.classList.contains('md-buyuk-sohbet');
+    buyutD.textContent = buyuk ? 'Açıklamayı göster' : 'Sohbeti büyüt';
+    buyutD.setAttribute('aria-expanded', String(!buyuk));
+  }
+  // Kod boyu ve rota, yerleşim ya da yükseklik değişince yeniden hesaplanır.
+  function yenidenOlc() {
+    if (!olcer) return;
+    sikDuzelt(duzen);
+    koduSigdir(soruAlani);
+    rotaDiz(soruGezgini, rotaAlani(rotaKap));
+    gezgineKaydir(soruGezgini);
+  }
+  function olc() {
+    if (!olcer || olculen == null) return;
+    const yeni = olcer.uzun();
+    if (yeni === uzun) return yenidenOlc();
+    uzun = yeni;
+    odagiKoru(dugum, () => { diz(); ciz(); });
   }
   function ayril() {
     birak?.(); birak = null;
+    olcer?.kapat(); olcer = null; olculen = null;
+    gozlem?.disconnect(); gozlem = null;
+    dugum.removeEventListener('load', yenidenOlc, true);
     if (sohbetYuva.firstChild) o?.sohbet?.kapat();
     sohbetId = null;
   }
@@ -892,6 +1160,7 @@ function serbestCozum(d) {
     if (!masaustu.matches) {
       seritSifirla();
       soruGezgini.hidden = true;
+      rotaSok(soruGezgini);
       sonrakiD.removeAttribute('data-enter');
       kontrolD?.removeAttribute('data-enter');
       sonrakiD.className = 'dugme ana buyuk';
@@ -907,12 +1176,13 @@ function serbestCozum(d) {
     saat.replaceChildren(gecen.yazi, sayac.yazi, sayac.iz);
     seritKur(d.set.baslik, saat, gonderD);
     soruGezgini.hidden = false;
-    dugum.replaceChildren(
-      el('div', { class: 'md-duzen' },
-        el('aside', { class: 'md-gezgin' }, gezginBas, soruGezgini, sayim, durumlar.ul),
-        el('article', { class: 'md-kart' }, soruAlani, bilgi, hata.p, altEylemler),
-        el('div', { class: 'md-yan' }, yanKutu, sohbetYuva)),
-      ipucu);
+    olcer = duzenOlcer(olc);
+    rotaKap.replaceChildren(soruGezgini);
+    duzen.replaceChildren(el('aside', { class: 'md-gezgin' }, gezginBas, rotaKap, sayim, durumlar.ul), kart, yan);
+    dugum.replaceChildren(duzen, ipucu, olcer.dugum);
+    gozlem = new ResizeObserver(() => requestAnimationFrame(yenidenOlc));
+    gozlem.observe(duzen);
+    dugum.addEventListener('load', yenidenOlc, true);
     const odak = odakDinle(ipucuCiz);
     const tuslar = kisayollar({
       ...sikTuslari(() => secici.siklar),
@@ -943,12 +1213,13 @@ function serbestCozum(d) {
     ]);
   }
   function masaustuCiz() {
-    const sonuclar = sorular.map((s) => { const k = kilitliler.get(s.id), sik = yerel.get(s.id).sik; return !k?.dogru ? '' : !sik ? 'bos' : sik === k.dogru ? 'dogru' : 'yanlis'; });
-    const kacTane = (x) => sonuclar.filter((y) => y === x).length;
-    gezginBas.replaceChildren(gezginBasi(i, n));
-    sayim.replaceChildren(...sayimListesi(d.puanli
-      ? [['dogru', 'Doğru', kacTane('dogru')], ['yanlis', 'Yanlış', kacTane('yanlis')], ['bos', 'Boş', kacTane('bos')], ['', 'Kalan', n - kilitliler.size]]
-      : [['dogru', 'Cevaplanan', kilitliler.size], ['', 'Kalan', n - kilitliler.size]]));
+    const durumlari = sorular.map((s) => durakDurumu(kilitliler.has(s.id), kilitliler.get(s.id)?.dogru, yerel.get(s.id).sik));
+    const kacTane = (x) => durumlari.filter((y) => y === x).length;
+    gezginBas.replaceChildren(...gezginBasi(i, n, kilitliler.size));
+    sayim.replaceChildren(...sayimListesi([
+      ...(d.puanli ? [['dogru', 'Doğru', kacTane('dogru')], ['yanlis', 'Yanlış', kacTane('yanlis')], ['bos', 'Boş', kacTane('bos')]]
+        : [['cevapli', 'Cevaplanan', kilitliler.size]]),
+      ['isaretli', 'İşaretli', kacTane('isaretli')]]));
     // Gezgin yalnız soru değişince kayar; elle kaydırılan yer her güncellemede bozulmaz.
     if (gosterilen !== i && soruGezgini.isConnected) { gosterilen = i; gezgineKaydir(soruGezgini); }
     const acik = kilitliler.has(sorular[i].id);
@@ -994,12 +1265,14 @@ function serbestCozum(d) {
     noktalar.forEach((b, j) => {
       const c = yerel.get(sorular[j].id);
       const k = kilitliler.get(sorular[j].id);
+      b.dataset.sohbetSoru = sorular[j].id;
+      if (masaustu.matches) return durakCiz(b, j, durakDurumu(!!k, k?.dogru, c.sik), j === i);
       // Boş bırakılan soru yanlıştan ayrı, nötr gösterilir.
       const sonuc = !k?.dogru ? '' : !c.sik ? 'bos' : c.sik === k.dogru ? 'dogru' : 'yanlis';
-      b.dataset.sohbetSoru = sorular[j].id;
       b.className = `nokta${j === i ? ' simdiki' : ''}${tamamMi(c) ? ' tamam' : ''}${sonuc ? ` nokta-${sonuc}` : ''}`;
       b.textContent = `${j + 1}${{ dogru: '✓', yanlis: '✗', bos: '–' }[sonuc] ?? ''}`;
-      b.setAttribute('aria-label', `${j + 1}. soru${sonuc ? `, ${SONUC_ADI[sonuc]}` : tamamMi(c) ? ', tamam' : ''}`);
+      delete b.dataset.etiket;
+      b.setAttribute('aria-label', `${j + 1}. soru${sonuc ? `, ${DURAK_ADI[sonuc]}` : tamamMi(c) ? ', tamam' : ''}`);
       if (j === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     sohbetIsaretle();
@@ -1164,6 +1437,7 @@ function sohbetIsaretle() {
     const s = o.durum.sorular.find(s => s.id === b.dataset.sohbetSoru);
     const okunmamis = sohbetOkunmamis(s);
     b.classList.toggle('okunmamis', okunmamis);
+    if (b.dataset.etiket) b.setAttribute('aria-label', `${b.dataset.etiket}${okunmamis ? ', yeni yanıt' : ''}`);
     if (b.classList.contains('sohbet-giris')) b.setAttribute('aria-label', `WickWick'e sor${okunmamis ? ', yeni yanıt' : ''}`);
   }
 }
@@ -1277,7 +1551,11 @@ function sohbetAc(id, giris, yuva) {
     hedef?.focus({ preventScroll: true });
     sohbetIsaretle();
   }
-  const gozlem = new ResizeObserver(() => { if (altta) sona(); });
+  const gozlem = new ResizeObserver(() => {
+    // Uzun düzende sohbet kartı yanıtın boyu kadar (en çok sütunun bir bölümü) yer alır.
+    yuva?.style.setProperty('--yanit-boyu', `${icerik.offsetHeight + 150}px`);
+    if (altta) sona();
+  });
   const bu = {
     guncelle, kapat,
     tasi() { oturum.taslaklar.set(id, alan.value); kapat(); }, // genişlik sınırı geçilirken yazılan korunur
