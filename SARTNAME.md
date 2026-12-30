@@ -271,9 +271,10 @@ Ekranlar:
   Kısa şıklar sağda "Şıklar" kartında (düğmeler kartın içinde). Uzun şıklar kod kısaysa ya da yoksa soru kartında kalır; uzun kodda sağ sütuna
   geçer ve güven ile gerekçe tek ince satıra iner. Cevap açılınca sağda sonuç, açıklama ve sohbet; kısa şıklarda sohbet açık, "Sohbeti büyüt".
   Metin çoksa doğru ve seçilen dışındaki şıklar tek satıra iner (tıklayınca açılır), açıklama şıklardan önce gelir, sohbet kapalı şerittir
-  ("WickWick'e sor"; tıklayınca ya da / ile açılıp sağ sütunu kaplar). Sığmayan alan kendi içinde kayar: kesik kenar solar, "↓ N şık daha"
-  görünür, klavyeyle seçilen şık tam görünür olur. Dar sağ sütunda Önceki ve Sonraki ok düğmesine iner. Yarışın uzun açılışında puan tablosu
-  gezginin altındadır. Yazı küçültülmez (gövde ve şık en az 15 px). Kısa soruda düzen yukarıdaki gibidir.
+  ("WickWick'e sor"; tıklayınca ya da / ile açılıp sağ sütunu kaplar). Kısa şıklı uzun soruda da soru gönderilince ya da
+  sohbette mesaj varken sohbet sağ sütunu kaplar, "Açıklamayı göster" ile dönülür. Sığmayan alan kendi içinde kayar: kesik kenar solar, "↓ N şık daha"
+  görünür (kendi satırında; düğme ve şık üstüne binmez), klavyeyle seçilen şık tam görünür olur. Dar sağ sütunda Önceki ve Sonraki ok düğmesine iner. Yarışın uzun açılışında puan tablosu
+  gezginin altındadır; sol sütun biraz genişler, ad ve puan birer satırdır. Yazı küçültülmez (gövde ve şık en az 15 px). Kısa soruda düzen yukarıdaki gibidir.
   Üst çubukta set adı, kalan süre ya da `testBaslangic`ten beri geçen süre (alan yoksa gizli) ve serbest modda iki adımlı "Testi bitir".
   Lobi, bekleme ve katılma ortalıdır.
 - **Sonuç**: yukarıda 8. maddede; sohbet sağdan açılan çekmecedir.

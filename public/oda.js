@@ -364,20 +364,21 @@ function kaymaIzle(kap) {
   }
   ciz();
 }
-// Aşağıda kalan içerik solmadan anlaşılmayabilir: kaç şık kaldığını söyleyen düğme kesik kenarın üstünde durur.
+// Aşağıda kalan içerik solmadan anlaşılmayabilir: kaç şık kaldığını söyleyen hap kayan alanın hemen altında, kendi
+// satırında durur (yazıyı ve düğmeleri örtmez). Sona gelince yeri boş kalır, düzen oynamaz.
 function devamDugmesi(kap) {
-  const yer = kap.parentElement;
-  let b = yer.querySelector(':scope > .md-devam');
-  if (!kap.classList.contains('alt-kesik') || !kap.closest('.md-uzun')) { b?.remove(); return; }
+  let b = kap.nextElementSibling?.matches('.md-devam') ? kap.nextElementSibling : null;
+  const tasiyor = kap.scrollHeight > kap.clientHeight + 1;
+  if (!tasiyor || !kap.closest('.md-uzun')) { b?.remove(); return; }
   if (!b) {
     b = el('button', { type: 'button', class: 'md-devam', tabindex: -1, 'aria-hidden': 'true' });
     b.onclick = () => kap.scrollBy({ top: kap.clientHeight * .8, behavior: 'smooth' });
-    yer.append(b);
+    kap.after(b);
   }
   const son = kap.scrollTop + kap.clientHeight + 1;
   const kalan = [...kap.querySelectorAll('.sik, .sik-sonuc')].filter((e) => icUst(kap, e) + e.offsetHeight > son).length;
   b.textContent = kalan ? `↓ ${kalan} şık daha` : '↓ devamı';
-  b.style.top = `${kap.offsetTop + kap.clientHeight - 14}px`;
+  b.style.visibility = kap.classList.contains('alt-kesik') ? '' : 'hidden';
 }
 const icUst = (kap, e) => e.getBoundingClientRect().top - kap.getBoundingClientRect().top + kap.scrollTop;
 function sonaHizala(kap) {
@@ -426,7 +427,20 @@ function sikKisalt(liste, degisti) {
 // Uzun metinde sohbet kapalı tek satırdır; açılınca sağ sütunu kaplar.
 function sohbetSeridi(duzen) {
   const dugme = el('button', { type: 'button', class: 'metin-dugme md-buyut', onclick: () => ayarla(!acik) });
-  let acik = false, metinCok = false, yuva = null;
+  let acik = false, metinCok = false, yuva = null, cokMu = false, kendiAcildi = false;
+  // Metin çoksa baştan şerittir; değilse ilk mesajla şerit/tam sütun düzenine geçer ve bir kez kendiliğinden açılır.
+  function kip() {
+    const mesajli = !!yuva?.querySelector('.sohbet-satir');
+    metinCok = cokMu || mesajli;
+    if (mesajli && !cokMu && !kendiAcildi) { kendiAcildi = true; acik = true; }
+    const baslik = yuva?.querySelector('.sohbet-baslik');
+    if (metinCok) {
+      duzen.classList.remove('md-buyuk-sohbet');
+      if (baslik && dugme.parentElement !== baslik) baslik.append(dugme);
+    }
+    ciz();
+  }
+  const gozcu = new MutationObserver(() => { if (yuva && !metinCok && yuva.querySelector('.sohbet-satir')) kip(); });
   function ciz() {
     const buyuk = metinCok ? acik : duzen.classList.contains('md-buyuk-sohbet');
     duzen.classList.toggle('md-serit', metinCok && !acik);
@@ -441,22 +455,24 @@ function sohbetSeridi(duzen) {
   return {
     // kur: yuva sağ sütundaysa ve uzun düzendeyse çağrılır.
     kur(y, { cok, dugmeli }) {
-      yuva = y; metinCok = cok;
+      yuva = y; cokMu = cok;
+      gozcu.observe(y, { childList: true, subtree: true });
       const baslik = y.querySelector('.sohbet-baslik');
       y.querySelector('.md-buyut')?.remove();
       if (baslik) {
-        if (cok || dugmeli) baslik.append(dugme);
+        if (dugmeli) baslik.append(dugme);
         baslik.onclick = (e) => { if (metinCok && !acik && e.target !== dugme) ayarla(true); };
       }
-      if (cok) duzen.classList.remove('md-buyuk-sohbet');
-      ciz();
+      kip();
     },
     sok() {
       metinCok = false;
+      gozcu.disconnect();
       duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet');
       yuva?.querySelector('.md-buyut')?.remove();
+      yuva = null;
     },
-    kapat() { acik = false; duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet'); },
+    kapat() { acik = kendiAcildi = false; duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet'); },
     // '/' tuşu: kapalıysa açar ve yazı alanına geçer.
     odakla(y) {
       const alan = y.querySelector('textarea');
@@ -1004,6 +1020,7 @@ function kahootAcik(d) {
     if (uzun) {
       // Puan tablosu boş kalan gezgin sütununa geçer; sağ sütun sonuca ve sohbete kalır.
       if (puan) sol.append(puan);
+      duzen.classList.toggle('md-puanli', !!puan);
       const liste = sonuc.find((x) => x.classList.contains('sik-sonuclar'));
       if (cok && !liste.querySelector('.md-kisa')) sikKisalt(liste, sonucUyar);
       // Metin çoksa açıklama şıklardan önce gelir; kısa şıklarda soru kartındaki yer boş kaldıysa şıklar oradadır.
@@ -1737,6 +1754,7 @@ function sohbetAc(id, giris, yuva) {
     yuva.replaceChildren(panel);
     guncelle(); boyutla(); sona();
     gozlem.observe(icerik);
+    gozlem.observe(liste);
     return;
   }
   document.body.style.position = 'fixed'; document.body.style.top = `${-kaydirma}px`; document.body.style.width = '100%'; document.body.style.overflow = 'hidden';

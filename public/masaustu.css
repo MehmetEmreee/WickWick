@@ -298,9 +298,7 @@
   .md-uzun .md-gezgin > .md-puan { flex: none; margin-top: 12px; }
   .md-uzun .md-puan h2 { font-size: 15px; }
   .md-uzun .md-puan .skorlar { gap: 8px; margin: 8px 0 0; font-size: 15px; }
-  .md-uzun .md-puan .skorlar li { flex-wrap: wrap; row-gap: 0; padding: 4px 10px; border-radius: 8px; overflow-wrap: anywhere; }
-  .md-uzun .md-puan .skor-deger { flex: 0 1 auto; }
-  .md-uzun .md-puan .skor-ad { flex: 1 1 0; }
+  .md-uzun .md-puan .skorlar li { padding: 4px 10px; border-radius: 8px; }
 }
 
 
@@ -323,6 +321,13 @@
   .md-duzen.md-uzun.md-genis-sik.md-az:is(.md-kartta, .md-ince) { grid-template-columns: minmax(160px, .4fr) minmax(0, 1.5fr) minmax(360px, 1.1fr); }
   .md-duzen.md-uzun.md-genis-sik.md-az.md-ince { grid-template-columns: minmax(160px, .4fr) minmax(0, 1.25fr) minmax(400px, 1.35fr); }
   .md-duzen.md-uzun:is(.md-kartta, .md-ince) .md-sayim { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); white-space: nowrap; }
+  /* Dar gezginde rozet durağın dışına alınır; rakam açıkta kalır. */
+  .md-uzun .md-rota .nokta i { right: -6px; bottom: -6px; width: 12px; height: 12px; font-size: 9px; box-shadow: 0 0 0 1px var(--zemin); }
+  /* Yarış açılışı: puan tablosu sığsın diye gezgin sütunu geniştir; ad ve puan birer satır. */
+  main .md-duzen.md-duzen.md-uzun.md-uzun.md-puanli.md-puanli { grid-template-columns: minmax(230px, .6fr) minmax(0, 1.5fr) minmax(340px, 1.1fr); }
+  .md-uzun .md-puan .skorlar li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+  .md-uzun .md-puan .skor-ad { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .md-uzun .md-puan .skor-deger { grid-column: 1 / -1; white-space: nowrap; font-size: 14px; }
   .md-kartta .md-kart .siklar { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 2px; }
   .md-kartta .md-kart:not(.md-acikli) .sik { flex: none; }
   .md-kartta .md-kart .alt-eylemler { flex: none; margin-top: 12px; }
@@ -353,12 +358,13 @@
   .md-duzen.md-uzun.md-tam-sohbet .md-sohbet:not(:empty) { flex: 1 1 0; }
   .md-duzen.md-uzun.md-serit .md-kutu.md-sonuc { flex: 0 1 auto; }
 
-  .md-uzun :is(.md-kart, .md-kutu) { position: relative; }
   .md-devam {
-    position: absolute; left: 50%; transform: translateX(-50%); z-index: 1; min-height: 0; padding: 4px 16px;
+    flex: none; align-self: center; min-height: 0; width: auto; margin: 4px 0 0; padding: 1px 14px;
     border: 1px solid var(--cizgi); border-radius: 999px; background: var(--yuzey); color: var(--yazi);
-    font: inherit; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: var(--md-golge);
+    font: inherit; font-size: 13px; line-height: 1.5; font-weight: 600; white-space: nowrap; cursor: pointer;
   }
+  .md-uzun .md-sik-karti .siklar:has(+ .md-devam) { margin-bottom: 0; }
+  .md-uzun .md-sik-karti .siklar + .md-devam { margin-bottom: 8px; }
   .md-uzun .md-ic .mat .katex { font-size: 1em; }
 
   /* Kayan alanlar: kesik kenarda yumuşak solma, ince görünür çubuk. */
