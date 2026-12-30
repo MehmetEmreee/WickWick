@@ -46,6 +46,20 @@ Başkasının cevabı açılış anından önce oyuncuya gönderilmez. Kendi hı
 
 Odalar `veri/odalar.json` içinde atomik olarak saklanır. Yeniden başlatmada süreler duraklatılmaz; kayıtlı bitiş anına göre devam eder. Oyuncu kimliği aynı tarayıcının yerel kaydında tutulur. Tarayıcı verisini silmek veya başka tarayıcıya geçmek mevcut oyuncu kimliğini otomatik taşımaz.
 
+## Bilgisayarda kullanım
+
+Pencere 1024 px ve daha genişse oda ekranları üç sütuna geçer: solda soru gezgini ve doğru/yanlış/kalan sayıları, ortada soru ve şıklar, sağda güven ve gerekçe; cevap açılınca aynı sütunda açıklama ve (asistan odasında) WickWick sohbeti durur. Süreli yarışta gezgin yalnız bilgi verir, soru atlanamaz. Daha dar pencerede telefon düzeni kullanılır.
+
+| Tuş | İş |
+| --- | --- |
+| `A`–`E`, `1`–`5` | Şık seç |
+| `Enter` | Cevabı gör / sonraki soru; yarışta kilitle; kurucuda lobide başlat |
+| `←` `→` | Soru değiştir (kendi hızında) |
+| `/` | Sohbet kutusuna geç |
+| `Esc` | Sohbet kutusundan çık |
+
+Kısayollar metin kutusunda, açık pencerede ve `Ctrl`/`Cmd`/`Alt` basılıyken çalışmaz. Ekranın altındaki satır o an çalışanları gösterir.
+
 ## Soru seti biçimi
 
 ```json
@@ -136,7 +150,7 @@ Testler geçici veri dizinleri kullanır; mevcut `veri/` odalarına yazmaz. Mant
 
 | Dizin | İçerik |
 | --- | --- |
-| `public/` | Mobil arayüz ve güvenli metin gösterimi |
+| `public/` | Telefon ve bilgisayar arayüzü, güvenli metin gösterimi |
 | `sunucu/` | HTTP, WebSocket, oda mantığı ve kalıcı kayıt |
 | `sunucu/test/` | Node.js testleri |
 | `mcp/` | Asistan araçları ve açıklama denetimi |
