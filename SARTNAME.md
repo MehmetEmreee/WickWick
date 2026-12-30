@@ -109,10 +109,11 @@ POST istekleri `Content-Type: application/json` kullanır. HTTP gövdesi ve gele
 | Uç | Gövde | Yanıt |
 | --- | --- | --- |
 | `POST /api/dogrula` | `{ set }` | `{ tamam: true, soruSayisi }` ya da `400 { hatalar: [..] }` |
-| `POST /api/odalar` | `{ set, mod, soruSuresi, toplamSure, ad }` | `{ kod, oyuncuId, anahtar }` ya da `400 { hatalar }` |
+| `POST /api/odalar` | `{ set, mod, soruSuresi, toplamSure, ad, hemenBasla? }` | `{ kod, oyuncuId, anahtar }` ya da `400 { hatalar }`; `hemenBasla: true` ise oda lobiyi atlayıp başlamış olur (asistan odasında yok sayılır) |
+| `POST /api/odalar/:kod/yeniden` | `{ oyuncuId, anahtar }` | yalnız `bitti` odada: aynı set, mod ve sürelerle, aynı adla başlamış, asistansız yeni oda `{ kod, oyuncuId, anahtar }`; yanlış kimlikte `403`, bitmemiş odada `400 { hata }`. Oda kurma istek sınırına sayılır |
 | `POST /api/odalar/:kod/katil` | `{ ad }` | `{ oyuncuId, anahtar }` ya da `400/404 { hata }` |
 | `GET /api/odalar/:kod` | — | `{ kod, baslik, mod, evre, oyuncular: [ad..], dolu }` (katılma ekranı için, gizli veri yok) |
-| `POST /api/gecmis` | `{ odalar: [{ kod, oyuncuId, anahtar }] }` | `{ odalar: [{ kod, baslik, ders, mod, evre, tarih, oyuncular: [{ ad, dogruSayisi, puan }], soruSayisi, puanli }] }` (bulunamayanlar atlanır; skorlar yalnız `bitti` ise) |
+| `POST /api/gecmis` | `{ odalar: [{ kod, oyuncuId, anahtar }] }` | `{ odalar: [{ kod, baslik, ders, mod, evre, tarih, oyuncular: [{ ad, dogruSayisi, puan }], soruSayisi, puanli, ilerleme: { konum, isaretli, dogru, yanlis } }] }` (bulunamayanlar atlanır; skorlar yalnız `bitti` ise). `ilerleme` isteği yapan oyuncunundur: `konum` baktığı soru sırası (0 tabanlı; Kahoot'ta o anki soru), `isaretli` şık seçtiği soru sayısı, `dogru`/`yanlis` yalnız ona açılmış sorulardan (boşlar sayılmaz) |
 | `GET /api/adres` | — | `{ adresler: ["http://192.168.1.20:3000", "http://<ad>.local:3000"] }` (sunucunun yerel ağ adresleri; ilk sıradaki IPv4) |
 
 Paylaşım linki: sayfa `localhost`/`127.0.0.1` üzerinden açılmışsa arayüz linkte `location.origin` yerine `adresler[0]` kullanır
@@ -201,6 +202,8 @@ durum = {
   ],
   puanli: true,                       // sette en az bir `dogru` var mı (skor gösterilsin mi)
   sira: 2,                            // kahoot: o anki soru sırası (0 tabanlı); serbestte null
+  testBaslangic: 1731579900000,       // testin başladığı an (ms); başlamadıysa ve eski odalarda null
+  testBitis: null,                    // `bitti` olduğu an (süre dolduysa bitiş anı); bitmediyse ve eski odalarda null
   bitis: 1731580030000,               // kahoot `soru` ya da süreli serbest `cozum` bitiş anı (ms), yoksa null
   sureMs: 30000,                      // o anki sayacın toplam süresi, yoksa null
   sorular: [                          // kahoot: 0..sira arası; serbest: lobi hariç hepsi; lobi: []
@@ -239,6 +242,13 @@ Ekranlar:
    her şıkta seçenlerin adı, varsa güveni, ✓/✗ ve Kahoot’ta doğru cevapta +puan; kendi adında "(sen)"; şıkların hemen altında açıklama, ardından yalnız yazılmış nedenler ve "Boş: Ali, Can" satırı; ayrı oyuncu kartları yok.
    Vurgular: **"Hepiniz yanlış"** (2 kişiyse "İkiniz de yanlış"; cevap veren herkes yanlışsa) ve **"emin ama yanlış"** (güven 3 + yanlış).
    "Sonuçları kopyala".
+
+   **Masaüstü (genişlik ≥ 1024 px)**: solda set adı, büyük doğru sayısı, "N yanlış, N boş, süre mm:ss" (süre yalnız
+   `testBaslangic` ve `testBitis` varsa), birden çok oyuncuda skor tablosu, zayıf konular (`etiket`teki `| konu` eki, yoksa etiketin kendisi;
+   yalnız yanlışlar; etiket yoksa bölüm yok), "Yeniden çöz" (`/yeniden`), "Sonuçları kopyala", "Ana sayfa". Sağda soru şeridi ve
+   seçili soru (ilk açılışta ilk yanlış ya da boş, yoksa ilk soru): senin cevabın, doğru cevap, açıklama; birden çok oyuncuda yukarıdaki
+   karşılaştırma bloğu. "WickWick'e sor" yalnız asistanlı odada. `puanli` değilse puan ve konu yok. Kısayollar: ← → yanlışlar
+   arasında (yanlış yoksa tüm sorular), R yeniden çöz, Esc ana sayfa, Enter WickWick'e sor.
 
 `metin`, `siklar`, `aciklama`, `sik_aciklamalari` içindeki `$…$` ve `$$…$$` KaTeX ile işlenir. Kullanıcıdan ve setten gelen bütün metin
 `textContent` ile yazılır (HTML olarak asla basılmaz); KaTeX auto-render o düğüm üzerinde çalıştırılır.

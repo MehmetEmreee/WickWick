@@ -1,6 +1,7 @@
 // Oda: katılma, WebSocket bağlantısı ve durum nesnesinden türeyen ekranlar.
 import { el, depo, api, hataMetni, matDugum, sohbetMetni, gorselKutusu, kopyaDugmesi, secenekler, HARF } from './ortak.js';
 import { sonucMetni } from './sonucMetni.js';
+import { sonucEkraniSec } from './sonuc-masaustu.js';
 
 const GUVEN = { 1: 'Tahmin', 2: 'Kısmen', 3: 'Eminim' };
 
@@ -791,23 +792,26 @@ function serbestBekle(d) {
 function sonucEkrani(d) {
   const sorular = [...d.sorular].sort((a, b) => a.sira - b.sira);
   const yanlislar = sorular.filter((s) => s.dogru && s.cevaplar?.find((c) => c.oyuncuId === d.ben.id)?.sik !== s.dogru);
-  const liste = el('div');
-  function filtrele(yanlis) {
-    liste.replaceChildren(...(yanlis && !yanlislar.length
-      ? [el('p', { class: 'basari', text: 'Yanlış veya boş cevabın yok ✓' })]
-      : (yanlis ? yanlislar : sorular).map((s) => cevapBlogu(s, d))));
-  }
-  filtrele(false);
-  return {
-    dugum: el('div', { class: 'sonuc-ekrani' },
+  let yanlisSuz = false;
+  function telefon() {
+    const liste = el('div');
+    function filtrele(yanlis) {
+      yanlisSuz = yanlis;
+      liste.replaceChildren(...(yanlis && !yanlislar.length
+        ? [el('p', { class: 'basari', text: 'Yanlış veya boş cevabın yok ✓' })]
+        : (yanlis ? yanlislar : sorular).map((s) => cevapBlogu(s, d))));
+    }
+    filtrele(yanlisSuz);
+    return el('div', { class: 'sonuc-ekrani' },
       el('h1', { text: 'Sonuçlar' }),
       el('p', { class: 'not', text: [d.set.baslik, d.set.ders].filter(Boolean).join(' · ') }),
       d.puanli && skorTablosu(d, d.set.soruSayisi),
       kopyaDugmesi('Sonuçları kopyala', () => sonucMetni(o?.durum || d), 'dugme ana buyuk'),
-      d.puanli && secenekler('sonuc-filtre', [[false, 'Tümü'], [true, `Yanlışlarım (${yanlislar.length})`]], false, filtrele),
+      d.puanli && secenekler('sonuc-filtre', [[false, 'Tümü'], [true, `Yanlışlarım (${yanlislar.length})`]], yanlisSuz, filtrele),
       liste,
-      el('a', { href: '#/', class: 'dugme', text: 'Ana sayfaya dön' })),
-  };
+      el('a', { href: '#/', class: 'dugme', text: 'Ana sayfaya dön' }));
+  }
+  return sonucEkraniSec(d, { durumVer: () => o?.durum || d, cevapBlogu, skorTablosu, sohbetGirisi }, telefon);
 }
 
 // ---------------------------------------------------------------- Asistana soru
