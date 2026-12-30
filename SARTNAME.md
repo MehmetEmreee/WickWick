@@ -269,7 +269,10 @@ Ekranlar:
 - **Uzun soru**: şıklar altta düzende kart görünür alana sığmıyorsa soru uzundur. Karar pencere ve içerik ölçüsünden verilir; yalnız metni çok
   olan soruda cevap açılınca da uzun düzene geçilir. Sayfa kaymaz: kod kutuya sığacak boya iner (en az 12,5 px), sığmazsa yalnız kod kayar.
   Kısa şıklar sağda "Şıklar" kartında (düğmeler kartın içinde). Uzun şıklar kod kısaysa ya da yoksa soru kartında kalır; uzun kodda sağ sütuna
-  geçer ve güven ile gerekçe tek ince satıra iner. Cevap açılınca sağda sonuç, açıklama ve sohbet; kısa şıklarda sohbet açık, "Sohbeti büyüt".
+  geçer ve güven ile gerekçe tek ince satıra iner. Kısa
+  şıklar kartta sığmıyorsa güven ile gerekçe aynı ince satıra iner; kaydırma yalnız yine sığmazsa çıkar. Cevaptan sonra
+  sonuç kartı ya da sohbet önerileri sığmıyorsa sohbet kapalı şerit olur, gerekirse kısa şıklar sıkı iki sütun olur.
+  Bu kararlar içerik ölçüsünden verilir. Cevap açılınca sağda sonuç, açıklama ve sohbet; kısa şıklarda sohbet açık, "Sohbeti büyüt".
   Metin çoksa doğru ve seçilen dışındaki şıklar tek satıra iner (tıklayınca açılır), açıklama şıklardan önce gelir, sohbet kapalı şerittir
   ("WickWick'e sor"; tıklayınca ya da / ile açılıp sağ sütunu kaplar). Kısa şıklı uzun soruda da soru gönderilince ya da
   sohbette mesaj varken sohbet sağ sütunu kaplar, "Açıklamayı göster" ile dönülür. Sığmayan alan kendi içinde kayar: kesik kenar solar, "↓ N şık daha"

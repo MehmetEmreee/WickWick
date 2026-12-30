@@ -326,12 +326,30 @@ function sikDuzelt(kok) {
   const sarar = (m) => !!m && (m.offsetHeight > parseFloat(getComputedStyle(m).lineHeight) * 1.6 || m.scrollWidth > m.clientWidth + 1);
   const metin = (b) => b.querySelector('.sik-metin, .ss-metin');
   for (const b of kok.querySelectorAll('.etiket-altta')) b.classList.remove('etiket-altta');
+  for (const liste of kok.querySelectorAll('.ikili-sigmadi')) liste.classList.replace('ikili-sigmadi', 'ikili');
   for (const liste of kok.querySelectorAll('.ikili')) {
-    if ([...liste.children].some((b) => sarar(metin(b)))) liste.classList.remove('ikili');
+    if ([...liste.children].some((b) => sarar(metin(b)))) liste.classList.replace('ikili', 'ikili-sigmadi');
   }
   for (const b of kok.querySelectorAll('.sik, .sik-sonuc')) {
     if (b.querySelector('.sik-isaret, .ss-isaret') && sarar(metin(b))) b.classList.add('etiket-altta');
   }
+}
+const tasiyor = (e) => !!e && e.scrollHeight > e.clientHeight + 1;
+// Sağdaki şık kartı sığmıyorsa güven ve gerekçe tek ince satıra iner; kaydırma yalnız yine sığmazsa kalır.
+// Sınıf her ölçümde sıfırdan, aynı karede kararlaştırılır: titreme olmaz.
+function sikSigdir(duzen) {
+  const liste = duzen.querySelector('.md-sik-karti .siklar');
+  if (!liste) return;
+  const ust = liste.scrollTop;
+  duzen.classList.remove('md-sigdir');
+  liste.style.paddingBottom = '';
+  liste.parentElement.querySelector(':scope > .md-devam')?.remove();
+  if (duzen.classList.contains('md-uzun') && !duzen.classList.contains('md-ince')) duzen.classList.toggle('md-sigdir', tasiyor(liste));
+  liste.scrollTop = ust;
+  const alan = duzen.querySelector('.md-gerekce ~ .alan input, .md-gerekce ~ input, .md-yan .md-kutu input[type="text"]');
+  if (!alan) return;
+  alan.dataset.uzunYer ??= alan.placeholder;
+  alan.placeholder = duzen.classList.contains('md-sigdir') ? 'Neden?' : alan.dataset.uzunYer;
 }
 // Uzun düzende sütunlar içeriğe göre: şıklar kartta mı, sağda ince güven satırıyla mı, gezgin dar mı.
 function duzenSiniflari(duzen, s, uzun, kartta) {
@@ -427,11 +445,12 @@ function sikKisalt(liste, degisti) {
 // Uzun metinde sohbet kapalı tek satırdır; açılınca sağ sütunu kaplar.
 function sohbetSeridi(duzen) {
   const dugme = el('button', { type: 'button', class: 'metin-dugme md-buyut', onclick: () => ayarla(!acik) });
-  let acik = false, metinCok = false, yuva = null, cokMu = false, kendiAcildi = false;
+  let acik = false, metinCok = false, yuva = null, cokMu = false, kendiAcildi = false, sigmaz = false, sikisik = false;
   // Metin çoksa baştan şerittir; değilse ilk mesajla şerit/tam sütun düzenine geçer ve bir kez kendiliğinden açılır.
   function kip() {
     const mesajli = !!yuva?.querySelector('.sohbet-satir');
-    metinCok = cokMu || mesajli;
+    metinCok = cokMu || mesajli || sigmaz;
+    duzen.classList.toggle('md-sigdir', sikisik);
     if (mesajli && !cokMu && !kendiAcildi) { kendiAcildi = true; acik = true; }
     const baslik = yuva?.querySelector('.sohbet-baslik');
     if (metinCok) {
@@ -440,7 +459,40 @@ function sohbetSeridi(duzen) {
     }
     ciz();
   }
-  const gozcu = new MutationObserver(() => { if (yuva && !metinCok && yuva.querySelector('.sohbet-satir')) kip(); });
+  // Kısa metinde de sonuç kartı ya da sohbet açık haliyle sığmıyorsa sohbet şeride iner; kart şeritle de sığmıyorsa
+  // kısa şıklar sıkı iki sütun olur. Ölçü her seferinde aynı başlangıçtan, aynı karede alınır.
+  function sigdir() {
+    if (!yuva) return;
+    const mesajli = !!yuva.querySelector('.sohbet-satir'), buyuktu = duzen.classList.contains('md-buyuk-sohbet');
+    const ic = duzen.querySelector('.md-sonuc .md-ic'), ust = ic?.scrollTop;
+    sigmaz = sikisik = false;
+    duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet', 'md-sigdir');
+    if (!cokMu) {
+      for (const b of duzen.querySelectorAll('.md-devam')) b.remove();
+      if (!mesajli) {
+        sikDuzelt(duzen);
+        // Sohbette birkaç px'lik boşluk taşması sayılmaz: bir öneri düğmesi gerçekten kesiliyor mu?
+        const kesik = [...yuva.querySelectorAll('.sohbet-oneriler .dugme')].some((x) => {
+          const alan = x.closest('.sohbet-panel > div');
+          return x.offsetParent && alan && x.getBoundingClientRect().bottom > alan.getBoundingClientRect().bottom + 1;
+        });
+        sigmaz = tasiyor(ic) || kesik;
+      }
+      if (sigmaz || mesajli) {
+        duzen.classList.add('md-serit');
+        sikDuzelt(duzen);
+        sikisik = tasiyor(ic);
+      }
+    }
+    if (buyuktu) duzen.classList.add('md-buyuk-sohbet');
+    kip();
+    // Ölçüm için sökülen yerleşim son karara göre yeniden kurulur.
+    sikDuzelt(duzen);
+    kaydirmalar(duzen);
+    if (ic) ic.scrollTop = ust;
+  }
+  // Düğmenin kendi yazısı sayılmaz (yoksa ölçüm kendini tetikler).
+  const gozcu = new MutationObserver((d) => { if (yuva && !cokMu && !kendiAcildi && d.some((x) => x.target !== dugme)) sigdir(); });
   function ciz() {
     const buyuk = metinCok ? acik : duzen.classList.contains('md-buyuk-sohbet');
     duzen.classList.toggle('md-serit', metinCok && !acik);
@@ -450,7 +502,8 @@ function sohbetSeridi(duzen) {
   }
   function ayarla(yeni) {
     if (metinCok) acik = yeni; else duzen.classList.toggle('md-buyuk-sohbet');
-    ciz();
+    // Gizliyken sarma ölçülemez: kart geri gelince şıklar yeniden düzenlenir.
+    sigdir();
   }
   return {
     // kur: yuva sağ sütundaysa ve uzun düzendeyse çağrılır.
@@ -463,12 +516,13 @@ function sohbetSeridi(duzen) {
         if (dugmeli) baslik.append(dugme);
         baslik.onclick = (e) => { if (metinCok && !acik && e.target !== dugme) ayarla(true); };
       }
-      kip();
+      sigdir();
     },
+    sigdir,
     sok() {
-      metinCok = false;
+      metinCok = sigmaz = sikisik = false;
       gozcu.disconnect();
-      duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet');
+      duzen.classList.remove('md-serit', 'md-tam-sohbet', 'md-buyuk-sohbet', 'md-sigdir');
       yuva?.querySelector('.md-buyut')?.remove();
       yuva = null;
     },
@@ -915,6 +969,7 @@ function kahootSoru(d) {
   }
   function yenidenOlc() {
     if (!olcer) return;
+    sikSigdir(duzen);
     sikDuzelt(duzen);
     koduSigdir(duzen.querySelector('.soru-alani'));
     rotaDiz(gezgin.nav, rotaAlani(gezgin.kap));
@@ -1000,6 +1055,7 @@ function kahootAcik(d) {
   const duzen = el('div', { class: 'md-duzen' });
   const sonucUyar = () => {
     if (!olcer) return;
+    serit.sigdir();
     sikDuzelt(duzen);
     koduSigdir(duzen.querySelector('.soru-alani'));
     rotaDiz(gezgin.nav, rotaAlani(gezgin.kap));
@@ -1309,6 +1365,8 @@ function serbestCozum(d) {
   // Kod boyu ve rota, yerleşim ya da yükseklik değişince yeniden hesaplanır.
   function yenidenOlc() {
     if (!olcer) return;
+    sikSigdir(duzen);
+    serit.sigdir();
     sikDuzelt(duzen);
     koduSigdir(soruAlani);
     rotaDiz(soruGezgini, rotaAlani(rotaKap));

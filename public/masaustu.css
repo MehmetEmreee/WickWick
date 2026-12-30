@@ -223,6 +223,12 @@
     .md-uzun .md-yan .alt-eylemler:has(> .dugme:nth-child(3)) > .dugme:not(.ana)::before { content: '‹'; font-size: 24px; line-height: 1; }
     .md-uzun .md-yan .alt-eylemler:has(> .dugme:nth-child(3)) > .dugme:not(.ana):last-child::before { content: '›'; }
   }
+  /* En dar sütunda Enter yazılı düğme okları alt satıra itmesin. */
+  @container (max-width: 340px) {
+    main[data-ekran] .md-uzun .md-yan .alt-eylemler { gap: 8px; }
+    main[data-ekran] .md-uzun .md-yan .alt-eylemler:has(> .dugme:nth-child(3)) > .dugme:not(.ana) { flex-basis: 44px; min-width: 44px; padding-inline: 0; }
+    main[data-ekran] .md-uzun .md-yan .alt-eylemler .dugme.ana { padding-inline: 8px; }
+  }
   .md-uzun .md-kutu { flex: none; padding: 16px 18px; }
   .md-uzun .md-kutu h2 { margin: 0; font-size: 17px; }
   .md-uzun .md-kutu .guvenler { margin: 10px 0 12px; }
@@ -331,14 +337,23 @@
   .md-kartta .md-kart .siklar { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; padding: 2px; }
   .md-kartta .md-kart:not(.md-acikli) .sik { flex: none; }
   .md-kartta .md-kart .alt-eylemler { flex: none; margin-top: 12px; }
-  .md-uzun.md-ince .md-kutu:has(> .md-gerekce) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; }
-  .md-uzun.md-ince .md-kutu:has(> .md-gerekce) > :is(h2, .md-gerekce) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .md-uzun.md-ince .md-kutu:has(> .md-gerekce) .guvenler { display: flex; margin: 0; }
-  .md-uzun.md-ince .md-kutu .guven { min-height: 40px; padding-inline: 12px; }
-  .md-uzun.md-ince .md-kutu:has(> .md-gerekce) .alan { flex: 1 1 140px; margin: 0; }
-  .md-uzun.md-ince .md-sik-karti { padding-block: 16px; }
-  .md-uzun.md-ince .md-sik-karti h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .md-uzun.md-ince .md-sik-karti .siklar { margin-top: 0; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-kutu:has(> .md-gerekce) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-kutu:has(> .md-gerekce) > :is(h2, .md-gerekce) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-kutu:has(> .md-gerekce) .guvenler { display: flex; margin: 0; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-kutu .guven { min-height: 40px; padding-inline: 12px; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-kutu:has(> .md-gerekce) .alan { flex: 1 1 140px; margin: 0; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-sik-karti { padding-block: 16px; }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-sik-karti h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .md-uzun:is(.md-ince, .md-sigdir) .md-sik-karti .siklar { margin-top: 0; }
+
+  /* Kısa şıklı dar sütunda da tek satır. */
+  .md-uzun.md-sigdir .md-kutu:has(> .md-gerekce) { gap: 6px; }
+  .md-uzun.md-sigdir .md-kutu .guven { padding-inline: 8px; }
+  .md-uzun.md-sigdir .md-kutu:has(> .md-gerekce) .alan { flex: 1 1 80px; min-width: 0; }
+  .md-uzun.md-sigdir .md-acikli .ikili .sik .sik-isaret.sik-isaret::before { content: ''; }
+  /* İki sütun genişliği içeriğe göre: uzun olan şık sarmadan sığar. */
+  .md-uzun.md-sigdir .md-acikli .ikili { grid-template-columns: repeat(2, auto); }
+  .md-uzun.md-sigdir .md-acikli .ikili .sik { padding-inline: 8px; column-gap: 6px; }
 
   /* Kısalan şık: tek satır, tıklayınca açılır. */
   .md-uzun .md-acikli .md-kisa { cursor: pointer; }
