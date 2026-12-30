@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { uzunMu, ikiSutun, genisSik, durakDurumu, rotaSutunu, durakYeri, satirBoyu, rotaYolu } from '../../public/duzen.js';
+import { uzunMu, ikiSutun, genisSik, siklarKartta, uzunMetin, durakDurumu, rotaSutunu, durakYeri, satirBoyu, rotaYolu } from '../../public/duzen.js';
 
 test('uzun/kısa kararı: kart görünür alana sığmıyorsa uzun', () => {
   // 730 − 76 (üst çubuk) − 33 (üst boşluk) − 60 (alt pay) = 561
@@ -42,4 +42,21 @@ test('rota 1, 5, 26, 60 ve 100 soruda: yerler çakışmaz, yol her duraktan geç
     assert.equal(yol.match(/[MLC]/g).length, n);
     assert.ok(!yol.includes('NaN'));
   }
+});
+
+test('uzun şıklar kısa kodla soru kartında kalır; görsel ya da uzun kod sağa atar', () => {
+  const uzun = ['x'.repeat(60), 'y'];
+  const kod = (n) => `Soru\n\`\`\`cpp\n${'a;\n'.repeat(n)}\`\`\``;
+  assert.equal(siklarKartta({ metin: 'Soru', siklar: uzun }), true);
+  assert.equal(siklarKartta({ metin: kod(6), siklar: uzun }), true);
+  assert.equal(siklarKartta({ metin: kod(7), siklar: uzun }), false);
+  assert.equal(siklarKartta({ metin: 'Soru', siklar: uzun, gorsel: 'a.png' }), false);
+  assert.equal(siklarKartta({ metin: 'Soru', siklar: ['a', 'b'] }), false);
+});
+
+test('uzun metin: uzun şık, uzun açıklama ya da uzun şık açıklamaları', () => {
+  assert.equal(uzunMetin(['a'], 'kısa'), false);
+  assert.equal(uzunMetin(['x'.repeat(41)]), true);
+  assert.equal(uzunMetin(['a'], 'x'.repeat(451)), true);
+  assert.equal(uzunMetin(['a'], null, ['x'.repeat(401)]), true);
 });

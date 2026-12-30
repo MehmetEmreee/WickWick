@@ -64,7 +64,7 @@
   .sd-detay { border-top: 1px solid var(--cizgi); padding-top: 22px; }
   .sd-bas { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; margin-bottom: 12px; }
   .sd-iki { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 40px; }
-  .sd-iki .soru-ust { margin-top: 0; }
+  .sd-iki .soru-ust { margin-top: 0; margin-bottom: 12px; }
   .sd-iki .kod-blok { font-size: 15px; }
   .sd-siklar { display: grid; gap: 8px; }
   /* Etiket metnin altında: yanında dursaydı şık metnini daraltırdı. */

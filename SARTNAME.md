@@ -266,11 +266,14 @@ Ekranlar:
 - **Gezgin**: kıvrılan durak rotası; bulunulan soru fare kulaklı. Üstte ilerleme çubuğu ve tamamlandı/kaldı, altta doğru/yanlış/boş/işaretli
   sayımı. Durum renk dışında da okunur (✓, ×, kesik çizgi, nokta; okunmamış sohbet yanıtı sağ üstte baklava). Çok soruda kendi içinde kayar.
   Yarışta tıklanamaz.
-- **Uzun soru**: şıklar altta düzende kart görünür alana sığmıyorsa soru uzundur. Karar pencere ve içerik ölçüsünden verilir, cevap açılınca
-  değişmez. Sayfa kaymaz: kod kutuya sığacak boya iner (en az 12,5 px), sığmazsa yalnız kod kayar. Cevaptan önce şıklar sağda "Şıklar"
-  kartında (düğmeler kartın içinde); cevap açılınca kod yerinde kalır, sağda sonuç, küçük şıklar (hepsi tek satıra sığıyorsa iki sütun),
-  açıklama, altında sohbet ve "Sohbeti büyüt". Uzun şıklarda sağ sütun genişler; sığmayan kart kendi içinde kayar, düğmeler hep görünür.
-  Yarışın uzun açılışında puan tablosu gezginin altındadır. Yazı küçültülmez (gövde ve şık en az 15 px). Kısa soruda düzen yukarıdaki gibidir.
+- **Uzun soru**: şıklar altta düzende kart görünür alana sığmıyorsa soru uzundur. Karar pencere ve içerik ölçüsünden verilir; yalnız metni çok
+  olan soruda cevap açılınca da uzun düzene geçilir. Sayfa kaymaz: kod kutuya sığacak boya iner (en az 12,5 px), sığmazsa yalnız kod kayar.
+  Kısa şıklar sağda "Şıklar" kartında (düğmeler kartın içinde). Uzun şıklar kod kısaysa ya da yoksa soru kartında kalır; uzun kodda sağ sütuna
+  geçer ve güven ile gerekçe tek ince satıra iner. Cevap açılınca sağda sonuç, açıklama ve sohbet; kısa şıklarda sohbet açık, "Sohbeti büyüt".
+  Metin çoksa doğru ve seçilen dışındaki şıklar tek satıra iner (tıklayınca açılır), açıklama şıklardan önce gelir, sohbet kapalı şerittir
+  ("WickWick'e sor"; tıklayınca ya da / ile açılıp sağ sütunu kaplar). Sığmayan alan kendi içinde kayar: kesik kenar solar, "↓ N şık daha"
+  görünür, klavyeyle seçilen şık tam görünür olur. Dar sağ sütunda Önceki ve Sonraki ok düğmesine iner. Yarışın uzun açılışında puan tablosu
+  gezginin altındadır. Yazı küçültülmez (gövde ve şık en az 15 px). Kısa soruda düzen yukarıdaki gibidir.
   Üst çubukta set adı, kalan süre ya da `testBaslangic`ten beri geçen süre (alan yoksa gizli) ve serbest modda iki adımlı "Testi bitir".
   Lobi, bekleme ve katılma ortalıdır.
 - **Sonuç**: yukarıda 8. maddede; sohbet sağdan açılan çekmecedir.

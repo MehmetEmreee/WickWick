@@ -12,6 +12,14 @@ export const ikiSutun = (siklar, aciklamalar) => !aciklamalar?.some(Boolean) && 
 // Uzun metinli şıklarda sağ sütun genişler. Yalnız cevaptan önce bilinen metne bakılır: açılınca sütunlar oynamaz.
 export const genisSik = (siklar) => siklar.some((m) => m.length > 40);
 
+// Uzun şıklar, kod kısaysa (ya da yoksa) ve görsel yoksa soru kartının geniş alanında kalır.
+export const siklarKartta = ({ metin, siklar, gorsel }) =>
+  genisSik(siklar) && !gorsel && (metin.match(/```[^\n]*\n([\s\S]*?)```/)?.[1].trimEnd().split('\n').length ?? 0) <= 6;
+
+// Cevap açılınca metin çoksa doğru ve seçilen dışındaki şıklar kısalır, sohbet kapalı şerit olur.
+export const uzunMetin = (siklar, aciklama, sikAciklamalari) =>
+  genisSik(siklar) || (aciklama?.length ?? 0) > 450 || (sikAciklamalari ?? []).join('').length > 400;
+
 export function durakDurumu(acik, dogru, sik) {
   if (!acik) return sik ? 'isaretli' : '';
   if (!dogru) return 'cevapli';
