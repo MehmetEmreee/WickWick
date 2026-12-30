@@ -170,3 +170,7 @@ Testler geçici veri dizini kullanır, `veri/` içine yazmaz. Yerel port açıla
 | `docs/gorseller/` | Bu sayfanın ekran görüntüleri |
 | [`OKU.md`](OKU.md) | Ayrıntılı kullanım ve ayarlar |
 | [`SARTNAME.md`](SARTNAME.md) | Teknik şartname |
+
+## Lisans
+
+[MIT](LICENSE)
