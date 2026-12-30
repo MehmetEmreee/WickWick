@@ -135,10 +135,6 @@ export function masaustuGirisAc(kok, taslak, secenek = {}) {
     type: 'button',
     class: 'gm-dugme gm-cerceve',
     onclick() {
-      if (taslak.dogrulandi) {
-        odaBaslat(false);
-        return;
-      }
       arkadasModu = !arkadasModu;
       arkadasDugme.classList.toggle('etkin', arkadasModu);
       arkadasDugme.setAttribute('aria-pressed', String(arkadasModu));
@@ -300,6 +296,7 @@ export function masaustuGirisAc(kok, taslak, secenek = {}) {
     sonYukleAlan = null;
     aktifAdGirdi = null;
     onayHataKutu = null;
+    arkadasDugme.hidden = Boolean(taslak.dogrulandi); // onay kartında aynı düğme zaten var
 
     if (taslak.dogrulandi) {
       const kayitliAd = depo.sonAd().trim();
@@ -536,9 +533,8 @@ export function masaustuGirisAc(kok, taslak, secenek = {}) {
     ustKartlariCiz();
 
     const yanlisli = yanlisliSonOda(liste, depo.kimlik);
-    gecmisBaslik.replaceChildren(
-      el('h2', { text: 'Son testler' }),
-      yanlisli ? el('a', { href: `#/oda/${yanlisli.kod}`, class: 'gm-dugme gm-link' }, simge('tekrar'), 'Yanlışlarım') : null);
+    gecmisBaslik.replaceChildren(el('h2', { text: 'Son testler' }));
+    if (yanlisli) gecmisBaslik.append(el('a', { href: `#/oda/${yanlisli.kod}`, class: 'gm-dugme gm-link' }, simge('tekrar'), 'Yanlışlarım'));
 
     const digerleri = etkinOda ? liste.filter((o) => o.kod !== etkinOda.kod) : liste;
     if (!digerleri.length) {

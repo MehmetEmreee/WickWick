@@ -243,12 +243,28 @@ Ekranlar:
    Vurgular: **"Hepiniz yanlış"** (2 kişiyse "İkiniz de yanlış"; cevap veren herkes yanlışsa) ve **"emin ama yanlış"** (güven 3 + yanlış).
    "Sonuçları kopyala".
 
-   **Masaüstü (genişlik ≥ 1024 px)**: solda set adı, büyük doğru sayısı, "N yanlış, N boş, süre mm:ss" (süre yalnız
+   **Masaüstü sonuç (genişlik ≥ 1024 px)**: solda set adı, büyük doğru sayısı, "N yanlış, N boş, süre mm:ss" (süre yalnız
    `testBaslangic` ve `testBitis` varsa), birden çok oyuncuda skor tablosu, zayıf konular (`etiket`teki `| konu` eki, yoksa etiketin kendisi;
    yalnız yanlışlar; etiket yoksa bölüm yok), "Yeniden çöz" (`/yeniden`), "Sonuçları kopyala", "Ana sayfa". Sağda soru şeridi ve
    seçili soru (ilk açılışta ilk yanlış ya da boş, yoksa ilk soru): senin cevabın, doğru cevap, açıklama; birden çok oyuncuda yukarıdaki
    karşılaştırma bloğu. "WickWick'e sor" yalnız asistanlı odada. `puanli` değilse puan ve konu yok. Kısayollar: ← → yanlışlar
    arasında (yanlış yoksa tüm sorular), R yeniden çöz, Esc ana sayfa, Enter WickWick'e sor.
+
+### Masaüstü (genişlik ≥ 1024 px)
+
+1023 px ve altı yukarıdaki telefon arayüzüdür. Genişlik sınırı geçilince seçili şık, yazılan not ve bulunulan soru korunur.
+
+- **Giriş** (ana sayfa ve yeni test tek ekranda): devam eden test kartı (`ilerleme.konum` ile "N. soru / M soru"), JSON dosyasını
+  sürükleyip bırakma, seçme ya da yapıştırma, doğrulama sonrası onay kartı (mod, süre, ad), "Son testler", "Yanlışlarım"
+  (yanlışı olan son bitmiş test) ve koda katılma. "Başla" `hemenBasla: true` ile lobiyi atlar; "Arkadaş çağır" lobili oda kurar.
+- **Oda** (serbest çözüm, yarış sorusu ve açılışı): solda soru gezgini ve doğru/yanlış/boş/kalan sayıları (boş bırakılan, yanlıştan ayrı ve nötr),
+  ortada soru ve şıklar, sağda güven ve gerekçe; cevap açılınca aynı yerde açıklama ve asistanlı odada kalıcı sohbet. Yarışta gezgin tıklanamaz.
+  Üst çubukta set adı, kalan süre ya da `testBaslangic`ten beri geçen süre (alan yoksa gizli) ve serbest modda iki adımlı "Testi bitir".
+  Lobi, bekleme ve katılma ortalıdır.
+- **Sonuç**: yukarıda 8. maddede; sohbet sağdan açılan çekmecedir.
+- **Kısayollar**: A–E / 1–5 seç; Enter cevabı gör, sonraki, yarışta kilitle, lobide başlat, girişte başla ya da devam et; ← → soru değiştir;
+  `/` sohbete geç; Esc sohbetten çık (sonuç ekranında ana sayfa); sonuçta R yeniden çöz. Metin kutusunda, açık iletişim penceresinde
+  ve Ctrl/Cmd/Alt basılıyken çalışmaz.
 
 `metin`, `siklar`, `aciklama`, `sik_aciklamalari` içindeki `$…$` ve `$$…$$` KaTeX ile işlenir. Kullanıcıdan ve setten gelen bütün metin
 `textContent` ile yazılır (HTML olarak asla basılmaz); KaTeX auto-render o düğüm üzerinde çalıştırılır.

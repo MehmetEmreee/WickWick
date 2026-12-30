@@ -9,6 +9,7 @@ const GUVEN = { 1: 'Tahmin', 2: 'Kısmen', 3: 'Eminim' };
 let o = null; // etkin oda oturumu
 
 const masaustu = matchMedia('(min-width: 1024px)');
+const SONUC_ADI = { dogru: 'doğru', yanlis: 'yanlış', bos: 'boş' };
 // Genişlik sınırı geçilince ekran yeniden kurulmaz, aynı düğümler yeniden yerleştirilir.
 masaustu.addEventListener('change', () => {
   if (!o?.ekran?.yerlestir) return;
@@ -205,15 +206,15 @@ function gezgineKaydir(kutu) {
 }
 // Süreli yarışta gezgin yalnız bilgi verir; soruya tıklanamaz.
 function yarisGezgini(d) {
-  let dogru = 0, yanlis = 0;
+  let dogru = 0, yanlis = 0, bos = 0;
   const dugmeler = Array.from({ length: d.set.soruSayisi }, (_, j) => {
     const s = d.sorular.find((x) => x.sira === j);
-    const sonuc = s?.acik && s.dogru ? (s.benim?.sik === s.dogru ? 'dogru' : 'yanlis') : '';
-    if (sonuc === 'dogru') dogru++; else if (sonuc) yanlis++;
+    const sonuc = !(s?.acik && s.dogru) ? '' : !s.benim?.sik ? 'bos' : s.benim.sik === s.dogru ? 'dogru' : 'yanlis';
+    if (sonuc === 'dogru') dogru++; else if (sonuc === 'yanlis') yanlis++; else if (sonuc) bos++;
     return el('button', {
       type: 'button', disabled: true, text: String(j + 1),
       class: `nokta${j === d.sira ? ' simdiki' : ''}${sonuc ? ` nokta-${sonuc}` : ''}`,
-      'aria-label': `${j + 1}. soru${sonuc ? `, ${sonuc === 'dogru' ? 'doğru' : 'yanlış'}` : ''}`,
+      'aria-label': `${j + 1}. soru${sonuc ? `, ${SONUC_ADI[sonuc]}` : ''}`,
     });
   });
   const gecen = d.sorular.filter((s) => s.acik).length;
@@ -221,7 +222,7 @@ function yarisGezgini(d) {
     gezginBasi(d.sira, d.set.soruSayisi),
     el('nav', { class: 'noktalar', 'aria-label': 'Sorular' }, dugmeler),
     el('ul', { class: 'md-sayim' }, sayimListesi([
-      ...(d.puanli ? [['dogru', 'Doğru', dogru], ['yanlis', 'Yanlış', yanlis]] : []),
+      ...(d.puanli ? [['dogru', 'Doğru', dogru], ['yanlis', 'Yanlış', yanlis], ['bos', 'Boş', bos]] : []),
       ['', 'Kalan', d.set.soruSayisi - gecen],
     ])),
   ];
@@ -251,16 +252,17 @@ function sayacOlustur(bicim, bitince) {
   const cubuk = el('div', { class: 'sayac-cubuk' });
   const iz = el('div', { class: 'sayac-iz', hidden: true }, cubuk);
   const yazi = el('span', { class: 'sayac-yazi' });
-  let bitis = null, t = null, son = '';
+  let bitis = null, sure = null, t = null, son = '';
   function tik() {
     const k = Math.max(0, kalanMs(bitis));
     const s = bicim(k);
     if (s !== son) { yazi.textContent = s; son = s; }
     if (k <= 0) { clearInterval(t); t = null; bitince?.(); }
   }
-  function ayarla(yeniBitis, sureMs) {
-    if (yeniBitis === bitis) return;
+  function ayarla(yeniBitis, sureMs, zorla) {
+    if (yeniBitis === bitis && !zorla) return;
     bitis = yeniBitis;
+    sure = sureMs;
     clearInterval(t); t = null;
     if (bitis == null) { iz.hidden = true; yazi.textContent = son = ''; return; }
     iz.hidden = false;
@@ -275,7 +277,9 @@ function sayacOlustur(bicim, bitince) {
     tik();
     if (k > 0) t = setInterval(tik, 250);
   }
-  return { iz, yazi, ayarla, kapat: () => clearInterval(t) };
+  // Çubuk DOM'da taşınınca CSS geçişi sona atlar (boş görünür); kalan süreden yeniden başlatılır.
+  const yenile = () => ayarla(bitis, sure, true);
+  return { iz, yazi, ayarla, yenile, kapat: () => clearInterval(t) };
 }
 const saniye = (k) => String(Math.ceil(k / 1000));
 const dakikaSaniye = (k) => {
@@ -629,6 +633,7 @@ function kahootSoru(d) {
       dugum.replaceChildren(
         el('div', { class: 'ust-cubuk' }, el('div', { class: 'ust-satir' }, siraYazi, sayac.yazi), sayac.iz),
         ...basi, secici.dugum, bilgi, hata.p, durumlar.ul, altEylemler);
+      sayac.yenile();
       ciz();
       return;
     }
@@ -643,6 +648,7 @@ function kahootSoru(d) {
     const odak = odakDinle(ipucuCiz);
     const tuslar = kisayollar({ ...sikTuslari(() => secici.siklar), Enter: () => kilitleBas(false) });
     birak = () => { odak(); tuslar(); };
+    sayac.yenile();
     ciz();
   }
   return {
@@ -860,6 +866,10 @@ function serbestCozum(d) {
     soruAlani.replaceChildren(...soruBasi(s, !!k), secici.siklarKutu);
     if (k) {
       const benim = [c.guven && `Güvenin: ${GUVEN[c.guven]}`, c.neden && `Gerekçen: ${c.neden}`].filter(Boolean).join(' · ');
+      if (!c.sik) {
+        sonuc[0].className = 'kontrol-yazi';
+        sonuc[0].textContent = k.dogru ? `Boş bıraktın · doğru cevap: ${k.dogru}` : sonuc[0].textContent;
+      }
       yanKutu.replaceChildren(...sonuc.filter((x) => !x.classList.contains('sohbet-giris')),
         ...(benim ? [el('p', { class: 'not', text: benim })] : []));
     } else yanKutu.replaceChildren(...secici.yan());
@@ -888,6 +898,7 @@ function serbestCozum(d) {
       dugum.replaceChildren(
         el('div', { class: 'ust-cubuk' }, el('div', { class: 'ust-satir' }, siraYazi, sayac.yazi), sayac.iz),
         soruGezgini, soruAlani, bilgi, hata.p, durumlar.ul, gonderAlani, altEylemler);
+      sayac.yenile();
       soruCiz();
       return;
     }
@@ -910,6 +921,7 @@ function serbestCozum(d) {
       '/': () => sohbetYuva.querySelector('textarea')?.focus(),
     });
     birak = () => { odak(); tuslar(); };
+    sayac.yenile();
     soruCiz();
   }
   function enterBas() {
@@ -930,10 +942,11 @@ function serbestCozum(d) {
     ]);
   }
   function masaustuCiz() {
-    const sonuclar = sorular.map((s) => { const k = kilitliler.get(s.id); return k?.dogru ? yerel.get(s.id).sik === k.dogru : null; });
+    const sonuclar = sorular.map((s) => { const k = kilitliler.get(s.id), sik = yerel.get(s.id).sik; return !k?.dogru ? '' : !sik ? 'bos' : sik === k.dogru ? 'dogru' : 'yanlis'; });
+    const kacTane = (x) => sonuclar.filter((y) => y === x).length;
     gezginBas.replaceChildren(gezginBasi(i, n));
     sayim.replaceChildren(...sayimListesi(d.puanli
-      ? [['dogru', 'Doğru', sonuclar.filter((x) => x === true).length], ['yanlis', 'Yanlış', sonuclar.filter((x) => x === false).length], ['', 'Kalan', n - kilitliler.size]]
+      ? [['dogru', 'Doğru', kacTane('dogru')], ['yanlis', 'Yanlış', kacTane('yanlis')], ['bos', 'Boş', kacTane('bos')], ['', 'Kalan', n - kilitliler.size]]
       : [['dogru', 'Cevaplanan', kilitliler.size], ['', 'Kalan', n - kilitliler.size]]));
     // Gezgin yalnız soru değişince kayar; elle kaydırılan yer her güncellemede bozulmaz.
     if (gosterilen !== i && soruGezgini.isConnected) { gosterilen = i; gezgineKaydir(soruGezgini); }
@@ -980,11 +993,12 @@ function serbestCozum(d) {
     noktalar.forEach((b, j) => {
       const c = yerel.get(sorular[j].id);
       const k = kilitliler.get(sorular[j].id);
-      const sonuc = k?.dogru ? (c.sik === k.dogru ? 'dogru' : 'yanlis') : '';
+      // Masaüstünde boş bırakılan soru yanlıştan ayrı, nötr gösterilir.
+      const sonuc = !k?.dogru ? '' : c.sik === k.dogru ? 'dogru' : masaustu.matches && !c.sik ? 'bos' : 'yanlis';
       b.dataset.sohbetSoru = sorular[j].id;
       b.className = `nokta${j === i ? ' simdiki' : ''}${tamamMi(c) ? ' tamam' : ''}${sonuc ? ` nokta-${sonuc}` : ''}`;
-      b.textContent = `${j + 1}${sonuc === 'dogru' ? '✓' : sonuc ? '✗' : ''}`;
-      b.setAttribute('aria-label', `${j + 1}. soru${sonuc ? `, ${sonuc === 'dogru' ? 'doğru' : 'yanlış'}` : tamamMi(c) ? ', tamam' : ''}`);
+      b.textContent = `${j + 1}${{ dogru: '✓', yanlis: '✗', bos: '–' }[sonuc] ?? ''}`;
+      b.setAttribute('aria-label', `${j + 1}. soru${sonuc ? `, ${SONUC_ADI[sonuc]}` : tamamMi(c) ? ', tamam' : ''}`);
       if (j === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
     sohbetIsaretle();

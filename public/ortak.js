@@ -169,7 +169,9 @@ export function matDugum(etiket, sinif, metin) {
   const kodSik = !kodVar && sik && kodGibi(metin);
   const eski = sinif === 'soru-metin' || (sik && !kodSik);
   // Blok kod için paragraf yerine geçerli bir blok kapsayıcı kullan.
-  const dugum = el(kodVar && etiket === 'p' ? 'div' : etiket, { class: `mat ${sinif}` });
+  // Uzun soru metni masaüstünde daha ince yazılır (yalnız masaüstü CSS'i kullanır).
+  const uzun = sinif === 'soru-metin' && parcalar.reduce((n, p) => n + (p.tur === 'kod' ? 0 : p.metin.length), 0) > 180;
+  const dugum = el(kodVar && etiket === 'p' ? 'div' : etiket, { class: `mat ${sinif}${uzun ? ' uzun' : ''}` });
   for (const p of parcalar) {
     if (p.tur === 'kod') dugum.append(kodBlogu(p.metin));
     else dugum.append(mat(el('span', { class: 'duz-metin' }, kodSik ? [satirKodu(p.metin)] : metinDugumleri(p.metin, eski))));

@@ -31,7 +31,7 @@ Uygulama yerel ağ kullanımı için tasarlanmıştır. Dahili HTTPS, hesap yön
 
 ## Test oluşturma ve çözme
 
-1. Ana sayfada yeni test oluşturun; JSON soru setini yapıştırın veya içe aktarın. Örnekler [`ornek/`](ornek/) klasöründedir.
+1. Ana sayfada yeni test oluşturun (bilgisayarda doğrudan dosyayı bırakın); JSON soru setini yapıştırın veya içe aktarın. Örnekler [`ornek/`](ornek/) klasöründedir.
 2. Modu seçin, odayı oluşturun ve beş haneli kodu ya da bağlantıyı paylaşın.
 3. Katılımcılar adlarıyla katılır; kurucu testi başlatır.
 4. Şıkkınızı seçin. Güven seviyesi ve kısa gerekçe isteğe bağlıdır; soruyu boş bırakabilirsiniz.
@@ -48,15 +48,20 @@ Odalar `veri/odalar.json` içinde atomik olarak saklanır. Yeniden başlatmada s
 
 ## Bilgisayarda kullanım
 
-Pencere 1024 px ve daha genişse oda ekranları üç sütuna geçer: solda soru gezgini ve doğru/yanlış/kalan sayıları, ortada soru ve şıklar, sağda güven ve gerekçe; cevap açılınca aynı sütunda açıklama ve (asistan odasında) WickWick sohbeti durur. Süreli yarışta gezgin yalnız bilgi verir, soru atlanamaz. Daha dar pencerede telefon düzeni kullanılır.
+Pencere 1024 px ve daha genişse bilgisayar düzeni açılır; daha dar pencerede telefon düzeni kullanılır.
+
+- **Giriş:** JSON dosyasını pencereye bırakın (ya da seçin, yapıştırın), mod ve süreyi seçip **Başla** deyin; lobi atlanır. Arkadaşlarla çözecekseniz **Arkadaş çağır** lobili oda kurar. Yarım kalan test “Devam et” kartında, yanlışı olan son test “Yanlışlarım” bağlantısındadır.
+- **Çözüm:** solda soru gezgini ve doğru/yanlış/boş/kalan sayıları, ortada soru, sağda güven ve gerekçe; cevap açılınca aynı sütunda açıklama ve (asistan odasında) WickWick sohbeti. Süreli yarışta soru atlanamaz.
+- **Sonuç:** doğru sayısı, süre ve zayıf konular; yanlış ve boş sorular arasında gezilir, “Yeniden çöz” aynı seti baştan açar.
 
 | Tuş | İş |
 | --- | --- |
 | `A`–`E`, `1`–`5` | Şık seç |
-| `Enter` | Cevabı gör / sonraki soru; yarışta kilitle; kurucuda lobide başlat |
-| `←` `→` | Soru değiştir (kendi hızında) |
+| `Enter` | Başla / devam et, cevabı gör, sonraki soru, yarışta kilitle, kurucuda lobide başlat |
+| `←` `→` | Soru değiştir; sonuçta yanlışlar arasında gez |
+| `R` | Sonuçta yeniden çöz |
 | `/` | Sohbet kutusuna geç |
-| `Esc` | Sohbet kutusundan çık |
+| `Esc` | Sohbetten çık; sonuçta ana sayfa |
 
 Kısayollar metin kutusunda, açık pencerede ve `Ctrl`/`Cmd`/`Alt` basılıyken çalışmaz. Ekranın altındaki satır o an çalışanları gösterir.
 

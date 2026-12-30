@@ -48,6 +48,7 @@
   .md-gezgin .nokta.tamam { background: color-mix(in srgb, var(--vurgu) 12%, var(--yuzey)); border-color: transparent; color: var(--vurgu); }
   .md-gezgin .nokta.nokta-dogru { background: var(--dogru-zemin); border-color: transparent; color: var(--dogru); }
   .md-gezgin .nokta.nokta-yanlis { background: var(--yanlis-zemin); border-color: transparent; color: var(--yanlis); }
+  .md-gezgin .nokta.nokta-bos { background: none; border: 2px dashed var(--soluk); color: var(--yazi); }
   .md-gezgin .nokta.simdiki { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); outline: none; }
   .md-gezgin .nokta:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 1px; }
   .md-sayim { border-top: 1px solid var(--cizgi); padding-top: 8px; color: var(--soluk); font-size: 14px; }
@@ -55,6 +56,7 @@
   .md-sayim li::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--cizgi); }
   .md-sayim li.dogru::before { background: var(--dogru); }
   .md-sayim li.yanlis::before { background: var(--yanlis); }
+  .md-sayim li.bos::before { background: none; border: 2px dashed var(--soluk); }
   .md-sayim b { margin-left: auto; color: var(--yazi); }
   .md-gezgin .oyuncu-durum { border-top: 1px solid var(--cizgi); padding-top: 14px; }
   .oyuncu-durum:empty, .oyuncu-durum.md-tek { display: none; }
@@ -66,6 +68,7 @@
   .md-kart .cip { background: none; padding: 0; margin-right: 8px; color: var(--vurgu); font-size: 13px; letter-spacing: .08em; }
   .md-kart .cip.soluk { color: var(--soluk); letter-spacing: 0; }
   .md-kart .soru-metin { font-size: clamp(20px, 1.6vw, 26px); font-weight: 650; line-height: 1.4; letter-spacing: -.02em; margin: 8px 0 18px; }
+  .md-kart .soru-metin.uzun, .sd-iki .soru-metin.uzun { font-size: 18px; font-weight: 400; line-height: 1.65; letter-spacing: 0; }
   .md-kart .kart { border: 0; padding: 0; margin: 0; background: none; }
   .md-kart .gorsel { max-height: 40vh; }
   .md-duzen .kod-blok {
@@ -76,7 +79,7 @@
   .md-duzen .kod-satir { padding-left: 5ch; }
   .md-kart .siklar, .md-kart .sik-sonuclar { gap: 9px; margin: 14px 0; }
   .md-kart .sik { min-height: 50px; gap: 16px; padding: 8px 14px; border-width: 1px; border-radius: 10px; font-size: 16px; }
-  .md-kart .sik:disabled:not(.secili):not(.dogru-sik):not(.yanlis-sik) { opacity: .7; }
+  .md-kart .sik:disabled:not(.secili):not(.dogru-sik):not(.yanlis-sik) { opacity: 1; }
   .md-kart .rozet { width: 30px; height: 30px; border-radius: 7px; font-size: 15px; background: var(--yuzey2); color: var(--soluk); }
   .md-kart .sik:hover:not(:disabled) { border-color: var(--vurgu); }
   .md-kart .sik.secili { background: color-mix(in srgb, var(--vurgu) 10%, var(--yuzey)); border-color: var(--vurgu); color: var(--yazi); box-shadow: inset 0 0 0 1px var(--vurgu); }
@@ -156,4 +159,10 @@
 
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
   :root { --md-kod-zemin: #0b101c; --md-golge: none; }
+}
+
+/* Sonuç ekranındaki açılır sohbet masaüstünde sağdan tam boy çekmece olur. */
+@media (min-width: 1024px) {
+  .sohbet-katman { justify-content: flex-end; }
+  .sohbet-katman .sohbet-panel { width: 520px; height: 100%; border-radius: 18px 0 0 18px; }
 }
