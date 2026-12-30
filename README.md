@@ -5,7 +5,7 @@
 <h1 align="center">WickWick</h1>
 
 <p align="center">
-  Aynı soru setini tek başına ya da dört kişiye kadar, yerel ağda çözmek için Türkçe test uygulaması.
+  Yerel ağda çalışan, asistan destekli Türkçe test uygulaması.
 </p>
 
 <p align="center">
