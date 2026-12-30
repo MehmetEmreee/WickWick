@@ -227,6 +227,10 @@ Mobil öncelikli, tek sayfa. `prefers-color-scheme` ile açık ve koyu tema. Dok
 (Safari yakınlaştırmasın). `100dvh`, `env(safe-area-inset-*)`. Bağlantı koparsa (ekran kilidi, ağ) kendiliğinden yeniden bağlanır;
 `visibilitychange` ile sayfa öne gelince hemen dener. Kimlikler `localStorage`'da: oda başına `{ kod, oyuncuId, anahtar, ad }` ve son kullanılan ad.
 
+Renkler telefonda ve masaüstünde aynıdır: harf kutuları nötr gridir (şık başına ayrı renk yok); seçili şık açık mavi zemin,
+mavi çerçeve ve mavi harf kutusu; açılışta doğru yeşil, yanlış kırmızı (harf kutusu dahil), diğer şıklar solmaz. Boş cevap nötr,
+kırmızı yalnız yanlış içindir. "Kilitlendi ✓" yeşil ve okunur. Bağlantı iletileri uyarı sarısıdır. Kod kutusu iki temada da lacivert.
+
 Ekranlar:
 1. **Ana sayfa**: varsa bitmemiş ilk oda için başlık, mod ve oda bağlantısıyla "Devam et" kartı (geçmiş yüklenirken yeri ayrılır); "Koda katıl" (kod kutusu), ikincil "Yeni test", "Geçmiş testler" (o cihazın odaları; başlık, tarih, kişiler ve skorları; dokununca oda açılır).
 2. **Yeni test**: JSON yapıştırma alanı + `.json` dosya seçme; metin değişimi durduktan yaklaşık 600 ms sonra veya dosya seçilince otomatik doğrulama (boş alanda sonuç yok, eski yanıtlar yok sayılır), hatalar liste halinde; mod seçimi (Kahoot / Kendi hızında);

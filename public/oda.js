@@ -434,7 +434,7 @@ function hataKutusu() {
   const p = el('p', { class: 'hata', hidden: true, 'aria-live': 'polite' });
   return {
     p,
-    yaz(ileti) { p.textContent = ileti || ''; p.hidden = !ileti; },
+    yaz(ileti) { p.textContent = ileti || ''; p.hidden = !ileti; p.classList.toggle('baglanti-uyari', !!ileti?.startsWith('Bağlantı')); },
   };
 }
 
@@ -595,6 +595,8 @@ function kahootSoru(d) {
     const k = kapali();
     kilitle.disabled = k || !sec.sik;
     kilitle.textContent = kilitli || bekliyor ? (sec.sik ? 'Kilitlendi ✓' : 'Boş bırakıldı ✓') : 'Kilitle';
+    kilitle.classList.toggle('kilitlendi', kilitli || bekliyor);
+    kilitle.classList.toggle('bos', (kilitli || bekliyor) && !sec.sik);
     bosBirak.disabled = k;
     bosBirak.hidden = kilitli || bekliyor;
     bilgi.textContent = kilitli || bekliyor ? 'Diğerleri bekleniyor…'
@@ -836,7 +838,7 @@ function serbestCozum(d) {
       : !c.sik ? `Boş bıraktın ✗ · doğru cevap: ${k.dogru}`
         : c.sik === k.dogru ? 'Doğru ✓' : `Yanlış ✗ · doğru cevap: ${k.dogru}`;
     return [
-      el('p', { class: `kontrol-yazi${k.dogru ? (c.sik === k.dogru ? ' basari' : ' hata') : ''}`, text: yazi }),
+      el('p', { class: `kontrol-yazi${k.dogru && c.sik ? (c.sik === k.dogru ? ' basari' : ' hata') : ''}`, text: yazi }),
       k.aciklama && el('div', { class: 'aciklama' }, el('h3', { text: 'Açıklama' }), matDugum('div', 'aciklama-metin', k.aciklama)),
       sohbetGirisi(s, d),
     ];
@@ -867,7 +869,6 @@ function serbestCozum(d) {
     if (k) {
       const benim = [c.guven && `Güvenin: ${GUVEN[c.guven]}`, c.neden && `Gerekçen: ${c.neden}`].filter(Boolean).join(' · ');
       if (!c.sik) {
-        sonuc[0].className = 'kontrol-yazi';
         sonuc[0].textContent = k.dogru ? `Boş bıraktın · doğru cevap: ${k.dogru}` : sonuc[0].textContent;
       }
       yanKutu.replaceChildren(...sonuc.filter((x) => !x.classList.contains('sohbet-giris')),
@@ -993,8 +994,8 @@ function serbestCozum(d) {
     noktalar.forEach((b, j) => {
       const c = yerel.get(sorular[j].id);
       const k = kilitliler.get(sorular[j].id);
-      // Masaüstünde boş bırakılan soru yanlıştan ayrı, nötr gösterilir.
-      const sonuc = !k?.dogru ? '' : c.sik === k.dogru ? 'dogru' : masaustu.matches && !c.sik ? 'bos' : 'yanlis';
+      // Boş bırakılan soru yanlıştan ayrı, nötr gösterilir.
+      const sonuc = !k?.dogru ? '' : !c.sik ? 'bos' : c.sik === k.dogru ? 'dogru' : 'yanlis';
       b.dataset.sohbetSoru = sorular[j].id;
       b.className = `nokta${j === i ? ' simdiki' : ''}${tamamMi(c) ? ' tamam' : ''}${sonuc ? ` nokta-${sonuc}` : ''}`;
       b.textContent = `${j + 1}${{ dogru: '✓', yanlis: '✗', bos: '–' }[sonuc] ?? ''}`;
@@ -1240,6 +1241,7 @@ function sohbetAc(id, giris, yuva) {
     for (const b of oneriler.children) b.disabled = oturum.ws?.readyState !== 1;
     const bekliyor = hepsi.at(-1)?.kim === 'oyuncu';
     durum.textContent = hata || (oturum.ws?.readyState !== 1 ? 'Bağlantı kesildi; yeniden bağlanılıyor…' : s.sohbetDurum === 'yaziyor' ? 'Düşünüyor…' : bekliyor ? (oturum.durum.asistanBagli ? 'Yanıt için sırada…' : 'Asistan çevrimdışı; sorun kuyrukta bekliyor.') : '');
+    durum.classList.toggle('baglanti-uyari', !hata && oturum.ws?.readyState !== 1);
     gonderD.disabled = !alan.value.trim() || oturum.ws?.readyState !== 1;
   }
   function goruntu() {

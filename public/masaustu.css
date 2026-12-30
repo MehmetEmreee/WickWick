@@ -1,7 +1,6 @@
 /* Oda içi masaüstü görünümü (sonuç ekranı hariç). 1023 px ve altı yalnız stil.css kullanır. */
 @media (min-width: 1024px) {
   :root {
-    --md-kod-zemin: #18233c; --md-kod-yazi: #f2f5ff; --md-kod-soluk: #93a2bf;
     --md-golge: 0 3px 8px rgba(32, 55, 104, .04);
   }
   :is(main[data-ekran="cozum"], main[data-ekran="soru"], main[data-ekran="acik"], main[data-ekran="lobi"], main[data-ekran="cozumBekle"]) {
@@ -48,7 +47,7 @@
   .md-gezgin .nokta.tamam { background: color-mix(in srgb, var(--vurgu) 12%, var(--yuzey)); border-color: transparent; color: var(--vurgu); }
   .md-gezgin .nokta.nokta-dogru { background: var(--dogru-zemin); border-color: transparent; color: var(--dogru); }
   .md-gezgin .nokta.nokta-yanlis { background: var(--yanlis-zemin); border-color: transparent; color: var(--yanlis); }
-  .md-gezgin .nokta.nokta-bos { background: none; border: 2px dashed var(--soluk); color: var(--yazi); }
+  .md-gezgin .nokta.nokta-bos { background: none; border: 2px dashed var(--soluk); }
   .md-gezgin .nokta.simdiki { background: var(--vurgu); border-color: var(--vurgu); color: var(--vurgu-yazi); outline: none; }
   .md-gezgin .nokta:focus-visible { outline: 3px solid var(--vurgu); outline-offset: 1px; }
   .md-sayim { border-top: 1px solid var(--cizgi); padding-top: 8px; color: var(--soluk); font-size: 14px; }
@@ -72,23 +71,13 @@
   .md-kart .kart { border: 0; padding: 0; margin: 0; background: none; }
   .md-kart .gorsel { max-height: 40vh; }
   .md-duzen .kod-blok {
-    background: var(--md-kod-zemin); color: var(--md-kod-yazi); border-color: var(--cizgi); border-radius: 12px; padding: 16px;
-    font-size: 15px; font-weight: 400; letter-spacing: 0;
-    --soluk: var(--md-kod-soluk); --kod-dizgi: #f4b08d; --kod-on: #c7afff; --kod-sayi: #ffcf89; --kod-anahtar: #ff98bd; --kod-tur: #66decb;
+    border-radius: 12px; padding: 16px; font-size: 15px; font-weight: 400; letter-spacing: 0;
   }
   .md-duzen .kod-satir { padding-left: 5ch; }
   .md-kart .siklar, .md-kart .sik-sonuclar { gap: 9px; margin: 14px 0; }
   .md-kart .sik { min-height: 50px; gap: 16px; padding: 8px 14px; border-width: 1px; border-radius: 10px; font-size: 16px; }
-  .md-kart .sik:disabled:not(.secili):not(.dogru-sik):not(.yanlis-sik) { opacity: 1; }
-  .md-kart .rozet { width: 30px; height: 30px; border-radius: 7px; font-size: 15px; background: var(--yuzey2); color: var(--soluk); }
+  .md-kart .rozet { width: 30px; height: 30px; border-radius: 7px; font-size: 15px; }
   .md-kart .sik:hover:not(:disabled) { border-color: var(--vurgu); }
-  .md-kart .sik.secili { background: color-mix(in srgb, var(--vurgu) 10%, var(--yuzey)); border-color: var(--vurgu); color: var(--yazi); box-shadow: inset 0 0 0 1px var(--vurgu); }
-  .md-kart .sik.secili .rozet { background: var(--vurgu); color: var(--vurgu-yazi); }
-  .md-kart .sik.secili .satir-kod { border-color: var(--cizgi); }
-  .md-kart .sik.dogru-sik { background: var(--dogru-zemin); border-color: var(--dogru); box-shadow: none; }
-  .md-kart .sik.yanlis-sik { background: var(--yanlis-zemin); border-color: var(--yanlis); border-style: solid; box-shadow: none; }
-  .md-kart :is(.sik.dogru-sik, .sik-sonuc.dogru) .rozet { background: var(--dogru); color: var(--yuzey); }
-  .md-kart :is(.sik.yanlis-sik, .sik-sonuc.yanlis) .rozet { background: var(--yanlis); color: var(--yuzey); }
   .md-kart .sik-isaret { font-size: 14px; }
   .md-kart .sik.dogru-sik .sik-isaret::before { content: 'Doğru cevap '; }
   .md-kart :is(.sik.yanlis-sik, .sik.dogru-sik.secili) .sik-isaret::before { content: 'Seçimin '; }
@@ -116,7 +105,7 @@
   .md-kutu .guvenler { margin: 16px 0 22px; gap: 6px; }
   .md-kutu .guven { min-height: 46px; border-width: 1px; border-radius: 10px; }
   .md-kutu .guven b { display: none; }
-  .md-kutu .guven.secili { background: color-mix(in srgb, var(--vurgu) 10%, var(--yuzey)); border-color: var(--vurgu); color: var(--vurgu); font-weight: 700; }
+  .md-kutu .guven.secili { font-weight: 700; }
   .md-gerekce { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
   .md-gerekce span { color: var(--soluk); font-size: 14px; }
   .md-kutu .alan { margin: 10px 0 0; }
@@ -158,7 +147,7 @@
 }
 
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
-  :root { --md-kod-zemin: #0b101c; --md-golge: none; }
+  :root { --md-golge: none; }
 }
 
 /* Sonuç ekranındaki açılır sohbet masaüstünde sağdan tam boy çekmece olur. */

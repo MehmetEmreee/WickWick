@@ -1,7 +1,7 @@
 /* Sonuç ekranı, masaüstü. Sol pembe alan WickWick'in yeri. */
 @media (min-width: 1024px) {
   :root {
-    --sd-pembe: #f3cad0; --sd-pembe-yazi: #4b3a45; --sd-pudra: #fcf4f5;
+    --sd-pembe: #f3cad0; --sd-pembe-yazi: #4b3a45;
   }
   main:has(.sd) { max-width: none; padding: 0; }
   main:has(.sd) > .oda-durum { position: fixed; top: 8px; right: 16px; z-index: 20; min-height: 0; }
@@ -64,7 +64,7 @@
   .sd-bas { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; margin-bottom: 12px; }
   .sd-iki { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 40px; }
   .sd-iki .soru-ust { margin-top: 0; }
-  .sd-iki .kod-blok { background: var(--sd-pudra); font-size: 15px; }
+  .sd-iki .kod-blok { font-size: 15px; }
   .sd-siklar { display: grid; gap: 8px; }
   .sd-sik { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-height: 64px; padding: 10px 16px; border: 2px solid var(--cizgi); border-radius: 10px; }
   .sd-sik > div { flex: 1 1 5em; min-width: 0; }
@@ -94,5 +94,5 @@
   .sd-sik, .sd-aciklama { font-size: 19px; }
 }
 @media (min-width: 1024px) and (prefers-color-scheme: dark) {
-  :root { --sd-pembe: #2b2026; --sd-pembe-yazi: #d8c0c9; --sd-pudra: #1d212a; }
+  :root { --sd-pembe: #2b2026; --sd-pembe-yazi: #d8c0c9; }
 }
