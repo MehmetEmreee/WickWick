@@ -16,7 +16,7 @@ export function odaKur({ set, mod, soruSuresi = 30, toplamSure = 0, ad, asistan 
   if (!['kahoot', 'serbest'].includes(mod)) throw new Error('mod: kahoot veya serbest olmalı');
   if (!Number.isInteger(soruSuresi) || soruSuresi < 5 || soruSuresi > 600) throw new Error('soruSuresi: 5–600 arası tam sayı olmalı');
   if (!Number.isInteger(toplamSure) || toplamSure < 0 || toplamSure * 60000 > 2147483647) throw new Error('toplamSure: 0–35791 arası tam sayı olmalı');
-  const oda = { set, mod, soruSuresi, toplamSure, tarih: new Date(simdi).toISOString(), evre: 'lobi', sira: null, bitis: null, sureMs: null, baslangic: null, oyuncular: [], zamanlayici: null };
+  const oda = { set, mod, soruSuresi, toplamSure, tarih: new Date(simdi).toISOString(), evre: 'lobi', sira: null, bitis: null, sureMs: null, baslangic: null, testBaslangic: null, testBitis: null, oyuncular: [], zamanlayici: null };
   if (asistan === true) oda.yonetici = randomBytes(24).toString('hex');
   else oyuncuEkle(oda, ad);
   if (odalar.size >= 300) {
@@ -45,10 +45,15 @@ function soruBaslat(oda, simdi) {
   oda.baslangic = simdi;
   oda.bitis = simdi + oda.sureMs;
 }
-function ac(oda) {
+// Başlangıcı bilinmeyen (eski kayıt) testte bitiş de yazılmaz.
+function bitir(oda, an) {
+  oda.evre = 'bitti';
+  if (oda.testBaslangic != null) oda.testBitis = an;
+}
+function ac(oda, an) {
   if (oda.mod === 'kahoot') oda.evre = 'acik';
   else {
-    oda.evre = 'bitti';
+    bitir(oda, an);
     for (const p of oda.oyuncular) {
       p.gonderdi = true;
       for (const c of Object.values(p.cevaplar)) c.kilitli = true;
@@ -58,7 +63,7 @@ function ac(oda) {
   oda.sureMs = null;
 }
 export function sureyiIsle(oda, simdi = Date.now()) {
-  if (oda.bitis !== null && simdi >= oda.bitis) { ac(oda); return true; }
+  if (oda.bitis !== null && simdi >= oda.bitis) { ac(oda, oda.bitis); return true; }
   return false;
 }
 
@@ -68,6 +73,7 @@ export function islem(oda, p, m, simdi = Date.now()) {
   const gerek = (kosul, ileti) => { if (!kosul) throw new Error(ileti); };
   if (m.tur === 'baslat') {
     gerek(p.kurucu && oda.evre === 'lobi', 'Yalnız kurucu lobide başlatabilir');
+    oda.testBaslangic = simdi;
     if (oda.mod === 'kahoot') { oda.sira = 0; soruBaslat(oda, simdi); }
     else { oda.evre = 'cozum'; oda.baslangic = simdi; oda.sureMs = oda.toplamSure ? oda.toplamSure * 60000 : null; oda.bitis = oda.sureMs ? simdi + oda.sureMs : null; }
   } else if (m.tur === 'kilitle' || m.tur === 'taslak') {
@@ -82,7 +88,7 @@ export function islem(oda, p, m, simdi = Date.now()) {
     const c = { sik: m.sik, guven: m.sik === null && kilit ? null : m.guven, neden: (m.neden ?? '').replace(/[\r\n\u2028\u2029]+/g, ' ').slice(0, 120), kilitli: kilit, an: simdi };
     if (kilit) c.puan = puan(s, c, oda.sureMs, oda.baslangic);
     p.cevaplar[s.id] = c;
-    if (kilit && oda.oyuncular.every(p => p.cevaplar[s.id]?.kilitli)) ac(oda);
+    if (kilit && oda.oyuncular.every(p => p.cevaplar[s.id]?.kilitli)) ac(oda, simdi);
   } else if (m.tur === 'sor') {
     gerek(oda.yonetici, 'Bu odada asistan yok');
     const i = oda.set.sorular.findIndex(s => s.id === m.soruId);
@@ -105,15 +111,38 @@ export function islem(oda, p, m, simdi = Date.now()) {
   } else if (m.tur === 'gonder') {
     gerek(oda.mod === 'serbest' && oda.evre === 'cozum' && !p.gonderdi, 'Şimdi gönderilemez');
     p.gonderdi = true; // Taslakları zaten kilitler; kilitli yalnız kontrol edilen sorularda kalır.
-    if (oda.oyuncular.every(p => p.gonderdi)) ac(oda);
+    if (oda.oyuncular.every(p => p.gonderdi)) ac(oda, simdi);
   } else if (m.tur === 'sonraki') {
     gerek(oda.mod === 'kahoot' && oda.evre === 'acik' && (p.kurucu || !oda.oyuncular.find(p => p.kurucu)?.baglantilar.size), 'Şimdi sıradaki soruya geçilemez');
-    if (oda.sira + 1 === oda.set.sorular.length) oda.evre = 'bitti';
+    if (oda.sira + 1 === oda.set.sorular.length) bitir(oda, simdi);
     else { oda.sira++; soruBaslat(oda, simdi); }
   } else if (m.tur === 'simdiAc') {
     gerek(p.kurucu && oda.mod === 'serbest' && oda.evre === 'cozum', 'Yalnız kurucu çözümü açabilir');
-    ac(oda);
+    ac(oda, simdi);
   } else throw new Error('Bilinmeyen ileti türü');
+}
+
+// Aynı set, mod ve sürelerle, tek kişilik ve başlamış yeni oda (asistansız).
+export function yenidenKur(oda, p, odalar, simdi = Date.now()) {
+  if (oda.evre !== 'bitti') throw new Error('Test bitmeden yeniden çözülemez');
+  const { set, mod, soruSuresi, toplamSure } = oda;
+  return hemenBaslat(odaKur({ set, mod, soruSuresi, toplamSure, ad: p.ad }, odalar, simdi), simdi);
+}
+export function hemenBaslat(oda, simdi = Date.now()) {
+  islem(oda, oda.oyuncular[0], { tur: 'baslat' }, simdi);
+  return oda;
+}
+
+// Geçmiş listesindeki kişisel ilerleme. Doğru/yanlış yalnız o oyuncuya açılmış sorulardan sayılır.
+export function ilerleme(oda, p) {
+  const sonuc = { konum: (oda.mod === 'kahoot' ? oda.sira : p.konum) ?? 0, isaretli: 0, dogru: 0, yanlis: 0 };
+  oda.set.sorular.forEach((s, i) => {
+    const c = p.cevaplar[s.id];
+    if (!tamam(c)) return;
+    sonuc.isaretli++;
+    if (s.dogru && (acildi(oda, i) || (oda.mod === 'serbest' && c.kilitli))) sonuc[c.sik === s.dogru ? 'dogru' : 'yanlis']++;
+  });
+  return sonuc;
 }
 
 export function asistanSonucu(oda) {
@@ -155,6 +184,7 @@ export function gorunum(oda, oyuncuId, simdi = Date.now()) {
     ben: { id: ben.id, ad: ben.ad, kurucu: ben.kurucu, gonderdi: ben.gonderdi, konum: ben.konum },
     oyuncular: oda.oyuncular.map(p => ({ id: p.id, ad: p.ad, kurucu: p.kurucu, bagli: p.baglantilar.size > 0, isaretli: Object.values(p.cevaplar).filter(tamam).length, gonderdi: p.gonderdi, kilitledi: !!p.cevaplar[oda.set.sorular[oda.sira]?.id]?.kilitli, ...skor(p) })),
     puanli: oda.set.sorular.some(s => !!s.dogru), sira: oda.sira, bitis: oda.bitis, sureMs: oda.sureMs,
+    testBaslangic: oda.testBaslangic ?? null, testBitis: oda.testBitis ?? null,
     sorular: oda.set.sorular.flatMap((s, i) => {
       if (oda.evre === 'lobi' || (oda.mod === 'kahoot' && i > oda.sira)) return [];
       const c = ben.cevaplar[s.id];

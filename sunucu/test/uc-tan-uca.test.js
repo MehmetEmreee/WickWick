@@ -93,7 +93,10 @@ for (const mod of ['kahoot','serbest']) test(`HTTP + iki WS: ${mod} tam tur, giz
     assert.equal(diger.durum.sorular[0].benim,null);
     sizintiYok(diger);
     sizintiYok((await http(`/api/odalar/${kod}`)).veri);
-    const gecmis=await http('/api/gecmis',{odalar:[a]}); sizintiYok(gecmis.veri);
+    const gecmis=await http('/api/gecmis',{odalar:[a]});
+    // ilerleme.dogru bir sayaçtır (sözleşme adı); açılıştan önce sıfır olmalı, kalanında doğru cevap aranır.
+    const { ilerleme, ...ozet } = gecmis.veri.odalar[0];
+    assert.deepEqual([ilerleme.dogru, ilerleme.yanlis], [0, 0]); sizintiYok(ozet);
     assert.ok(!('puan' in gecmis.veri.odalar[0].oyuncular[0]));
     assert.deepEqual((await http('/api/gecmis',{odalar:[{...a,anahtar:'yanlış'}]})).veri,{odalar:[]});
     const getGecmis=await http('/api/gecmis'); assert.equal(getGecmis.kod,404); sizintiYok(getGecmis.veri);

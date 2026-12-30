@@ -5,3 +5,4 @@ import './asistan.test.js';
 import './sohbet.test.js';
 import './aciklama.test.js';
 import './guvenlik.test.js';
+import './masaustu.test.js';

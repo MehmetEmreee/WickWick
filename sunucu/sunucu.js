@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { networkInterfaces, hostname } from 'node:os';
 import { WebSocketServer, WebSocket } from 'ws';
 import { dogrula, GÖVDE_SINIRI } from './dogrula.js';
-import { odaKur, oyuncuEkle, kimlik, gorunum, islem, sureyiIsle, asistanSonucu, sorulariAl, bekleyenSorular, soruYanitla } from './oda.js';
+import { odaKur, oyuncuEkle, kimlik, gorunum, islem, sureyiIsle, asistanSonucu, sorulariAl, bekleyenSorular, soruYanitla, hemenBaslat, yenidenKur, ilerleme } from './oda.js';
 import { depoAc } from './depo.js';
 
 const KOK = fileURLToPath(new URL('../', import.meta.url));
@@ -133,8 +133,8 @@ export async function sunucuOlustur({ veriDosyasi = resolve(process.env.TEST_ODA
       const yol = decodeURIComponent(req.url.split('?')[0]);
       if (yol.includes('\\') || yol.split('/').includes('..') || yol.includes('\0')) return json(res, 403, { hata: 'Geçersiz yol' });
       if (req.method === 'GET' && yol === '/api/adres') return json(res, 200, { adresler: yerelAdresler(sunucu.address().port) });
-      const eslesme = /^\/api\/odalar\/(\d{5})(\/katil|\/sonuc|\/sorular\/bekle|\/sorular\/yanitla)?$/.exec(yol);
-      const tur = req.method === 'POST' && yol === '/api/odalar' ? 'kur' : eslesme && ((req.method === 'POST' && eslesme[2] === '/katil') || (req.method === 'GET' && !eslesme[2])) ? 'katil' : null;
+      const eslesme = /^\/api\/odalar\/(\d{5})(\/katil|\/yeniden|\/sonuc|\/sorular\/bekle|\/sorular\/yanitla)?$/.exec(yol);
+      const tur = req.method === 'POST' && (yol === '/api/odalar' || eslesme?.[2] === '/yeniden') ? 'kur' : eslesme && ((req.method === 'POST' && eslesme[2] === '/katil') || (req.method === 'GET' && !eslesme[2])) ? 'katil' : null;
       if (tur && !hizUygun(req.socket.remoteAddress, tur, tur === 'kur' ? 10 : 60)) return json(res, 429, { hata: 'Çok fazla istek; bir dakika sonra yeniden deneyin' });
       if (req.method === 'POST' && (yol === '/api/dogrula' || yol === '/api/odalar')) {
         const girdi = await govde(req);
@@ -143,6 +143,7 @@ export async function sunucuOlustur({ veriDosyasi = resolve(process.env.TEST_ODA
         if (yol === '/api/dogrula') return json(res, 200, { tamam: true, soruSayisi: sonuc.soruSayisi });
         try {
           const oda = odaKur({ ...girdi, set: sonuc.set }, odalar, saat());
+          if (girdi.hemenBasla === true && girdi.asistan !== true) hemenBaslat(oda, saat());
           odalar.set(oda.kod, oda); degisti(oda);
           if (girdi.asistan === true) return json(res, 200, {
             kod: oda.kod, yonetici: oda.yonetici,
@@ -157,6 +158,17 @@ export async function sunucuOlustur({ veriDosyasi = resolve(process.env.TEST_ODA
         if (!oda) return json(res, 404, { hata: 'Oda bulunamadı' });
         if (sureyiIsle(oda, saat())) degisti(oda);
         if (req.method === 'GET' && !eslesme[2]) return json(res, 200, { kod: oda.kod, baslik: oda.set.baslik, mod: oda.mod, evre: oda.evre, oyuncular: oda.oyuncular.map(p => p.ad), dolu: oda.oyuncular.length >= 4 });
+        if (req.method === 'POST' && eslesme[2] === '/yeniden') {
+          const girdi = await govde(req);
+          const p = kimlik(oda, girdi?.oyuncuId, girdi?.anahtar);
+          if (!p) return json(res, 403, { hata: 'Kimlik doğrulanamadı' });
+          try {
+            const yeni = yenidenKur(oda, p, odalar, saat());
+            odalar.set(yeni.kod, yeni); degisti(yeni);
+            const yeniP = yeni.oyuncular[0];
+            return json(res, 200, { kod: yeni.kod, oyuncuId: yeniP.id, anahtar: yeniP.anahtar });
+          } catch (e) { return json(res, 400, { hata: e.message }); }
+        }
         if (req.method === 'POST' && ['/sonuc', '/sorular/bekle', '/sorular/yanitla'].includes(eslesme[2])) {
           const girdi = await govde(req);
           if (typeof girdi?.yonetici !== 'string' || !oda.yonetici || girdi.yonetici !== oda.yonetici) return json(res, 403, { hata: 'Yönetici anahtarı geçersiz' });
@@ -212,7 +224,7 @@ export async function sunucuOlustur({ veriDosyasi = resolve(process.env.TEST_ODA
           gorulen.add(oda.kod);
           if (sureyiIsle(oda, saat())) degisti(oda);
           const g = gorunum(oda, k.oyuncuId, saat());
-          sonuc.push({ kod: oda.kod, baslik: g.set.baslik, ders: g.set.ders, mod: g.mod, evre: g.evre, tarih: oda.tarih, oyuncular: g.oyuncular.map(p => oda.evre === 'bitti' ? { ad: p.ad, dogruSayisi: p.dogruSayisi, puan: p.puan } : { ad: p.ad }), soruSayisi: g.set.soruSayisi, puanli: g.puanli });
+          sonuc.push({ kod: oda.kod, baslik: g.set.baslik, ders: g.set.ders, mod: g.mod, evre: g.evre, tarih: oda.tarih, oyuncular: g.oyuncular.map(p => oda.evre === 'bitti' ? { ad: p.ad, dogruSayisi: p.dogruSayisi, puan: p.puan } : { ad: p.ad }), soruSayisi: g.set.soruSayisi, puanli: g.puanli, ilerleme: ilerleme(oda, kimlik(oda, k.oyuncuId, k.anahtar)) });
         }
         return json(res, 200, { odalar: sonuc });
       }
